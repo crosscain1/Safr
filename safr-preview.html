@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Safr — Drive focused. Live protected.</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>tailwind.config={theme:{extend:{colors:{brand:{50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d'},ink:{50:'#f9fafb',100:'#f3f4f6',200:'#e5e7eb',300:'#d1d5db',400:'#9ca3af',500:'#6b7280',700:'#374151',900:'#111827'}}}}}</script>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,sans-serif}
+.bg-grid{background-image:radial-gradient(rgba(15,23,42,.06) 1px,transparent 1px);background-size:22px 22px}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+@keyframes pulseSoft{0%,100%{opacity:1}50%{opacity:.5}}.animate-pulse-soft{animation:pulseSoft 2s ease-in-out infinite}
+@keyframes ringPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 18px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}.ring-pulse{animation:ringPulse 1.8s ease-out infinite}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}.fade-up{animation:fadeUp .4s ease-out both}
+@keyframes glow{0%,100%{text-shadow:0 0 20px rgba(34,197,94,.3)}50%{text-shadow:0 0 40px rgba(34,197,94,.8),0 0 80px rgba(34,197,94,.4)}}.glow-text{animation:glow 3s ease-in-out infinite}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}.marquee{animation:marquee 25s linear infinite}
+@keyframes streakBounce{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}.streak-bounce{animation:streakBounce 2s ease-in-out infinite}
+
+
+/* Onboarding */
+.onboard-input{width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid #e5e7eb;font-size:13px;font-weight:500;background:#f9fafb;outline:none;transition:border-color .2s;color:#111827}
+.onboard-input:focus{border-color:#22c55e;background:white}
+.onboard-btn{width:100%;padding:14px;border-radius:16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;font-size:15px;font-weight:900;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,.35);transition:all .2s;letter-spacing:.01em}
+.onboard-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(34,197,94,.45)}
+.plan-card{border-radius:18px;border:2px solid #e5e7eb;padding:14px;cursor:pointer;transition:all .2s;background:white;text-align:left}
+.plan-card.selected{border-color:#22c55e;background:linear-gradient(135deg,#f0fdf4,#dcfce7);box-shadow:0 4px 20px rgba(34,197,94,.2)}
+.card-input{background:#1e293b;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:11px 14px;font-size:13px;color:white;outline:none;width:100%;font-weight:600;letter-spacing:.05em}
+.card-input::placeholder{color:rgba(255,255,255,.3);font-weight:400}
+.card-input:focus{border-color:rgba(34,197,94,.5)}
+
+details summary::-webkit-details-marker{display:none}
+.section-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#6b7280;margin-bottom:8px;margin-top:16px}
+.setting-card{background:white;border:1px solid #f3f4f6;border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.mini-toggle{display:inline-flex;align-items:center;border-radius:9999px;padding:2px;border:none;cursor:pointer;transition:background .2s;flex-shrink:0}
+.pill-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600;border:1.5px solid #e5e7eb;background:white;cursor:pointer;transition:all .15s}
+.pill-btn.active{background:#22c55e;border-color:#22c55e;color:white}.pill-btn:not(.active){color:#374151}
+.time-input{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:600;color:#111827;width:80px;text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:#e5e7eb;outline:none;width:100%}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#22c55e;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+</style>
+</head>
+<body class="bg-white text-ink-900 antialiased">
+
+<!-- NAV -->
+<header class="sticky top-0 z-30 border-b border-ink-200 bg-white/90 backdrop-blur">
+  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
+    <a href="#" class="flex items-center gap-2">
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-500 text-white shadow-md"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" fill="currentColor"/><path d="M8.5 12.5l2.4 2.4 4.6-5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="text-lg font-bold tracking-tight">Safr</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-7">
+      <a href="#features" class="text-sm text-ink-500 hover:text-ink-900">Features</a>
+      <a href="#how" class="text-sm text-ink-500 hover:text-ink-900">How It Works</a>
+      <a href="#pricing" class="text-sm text-ink-500 hover:text-ink-900">Pricing</a>
+      <a href="#about" class="text-sm text-ink-500 hover:text-ink-900">About Us</a>
+      <a href="#faq" class="text-sm text-ink-500 hover:text-ink-900">FAQ</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <button onclick="showOnboarding()" class="hidden md:block text-sm font-medium text-ink-700 hover:text-ink-900">Open app demo</button>
+      <button onclick="showOnboarding()" class="h-9 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold shadow-md transition-all hover:-translate-y-0.5">Start Free Trial</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="relative overflow-hidden">
+  <div class="absolute inset-0 -z-10 bg-grid opacity-60"></div>
+  <div class="absolute inset-x-0 top-0 -z-10 h-[600px] bg-gradient-to-b from-brand-50 via-white/80 to-transparent"></div>
+  <div class="absolute right-0 top-20 -z-10 h-96 w-96 rounded-full bg-brand-300/20 blur-3xl"></div>
+  <div class="mx-auto grid max-w-7xl gap-16 px-5 pb-24 pt-14 md:grid-cols-2 md:pt-24">
+    <div class="flex flex-col justify-center">
+      <div class="mb-5 flex items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-widest text-brand-700 ring-1 ring-brand-200"><span class="h-1.5 w-1.5 rounded-full bg-brand-500 animate-pulse-soft"></span>Drive Focus. Live Protected.</span>
+        <span style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:white;font-size:9px;font-weight:800;padding:2px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:.05em;">🔥 Trending</span>
+      </div>
+      <h1 class="text-5xl font-black tracking-tight text-ink-900 leading-[1.05] sm:text-6xl md:text-7xl">Drive<br/><span class="text-brand-500 glow-text">focused.</span><br/>Live safe.</h1>
+      <p class="mt-6 max-w-lg text-lg text-ink-500 leading-relaxed">Safr auto-locks every distraction the second your wheels start turning. Maps, Music, Calls &amp; Emergency always on — everything else locked tight.</p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <button onclick="showOnboarding()" class="h-14 px-8 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white text-base font-black shadow-xl transition-all hover:-translate-y-1">Try Live Demo →</button>
+        <button onclick="showOnboarding()" class="h-14 px-6 rounded-2xl border-2 border-ink-200 hover:border-ink-300 text-base font-bold text-ink-900 transition-all hover:-translate-y-0.5">Start Free Trial</button>
+      </div>
+      <div class="mt-10 flex flex-wrap items-center gap-6">
+        <div class="flex -space-x-2">
+          <span class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-brand-500"></span>
+          <span class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-pink-500"></span>
+          <span class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-blue-500"></span>
+          <span class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-amber-400"></span>
+        </div>
+        <div><div class="text-sm font-black text-ink-900">24,000+ safe drivers</div><div class="text-xs text-ink-500">joined this month</div></div>
+        <div class="h-8 w-px bg-ink-200"></div>
+        <div><div class="text-sm font-black text-ink-900">4.9 ★★★★★</div><div class="text-xs text-ink-500">App Store rating</div></div>
+        <div class="h-8 w-px bg-ink-200"></div>
+        <div><div class="text-sm font-black text-ink-900">2.1M trips</div><div class="text-xs text-ink-500">distraction-free</div></div>
+      </div>
+      <div id="features" class="mt-10 grid grid-cols-2 gap-3">
+        <div class="flex items-start gap-3 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm"><span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg></span><div><div class="text-sm font-bold">App Lock</div><div class="text-xs text-ink-500">Auto-block distractions</div></div></div>
+        <div class="flex items-start gap-3 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm"><span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z" stroke="currentColor" stroke-width="1.6"/></svg></span><div><div class="text-sm font-bold">Stay Safe</div><div class="text-xs text-ink-500">Eyes on the road</div></div></div>
+        <div class="flex items-start gap-3 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm"><span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 19V6m6 13V9m6 10v-6m6 6v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><div class="text-sm font-bold">Drive Score</div><div class="text-xs text-ink-500">Track &amp; share progress</div></div></div>
+        <div class="flex items-start gap-3 rounded-2xl border border-ink-100 bg-white p-4 shadow-sm"><span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="3" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="11" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M15 19c0-2 1.5-3.5 3.5-3.5S22 17 22 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><div class="text-sm font-bold">Family Mode</div><div class="text-xs text-ink-500">Control every phone</div></div></div>
+      </div>
+    </div>
+    <!-- Phone mock — mirrors Drive tab exactly -->
+    <div class="flex items-center justify-center md:justify-end">
+      <div class="relative">
+        <div class="absolute -right-16 -top-8 h-80 w-80 rounded-full bg-brand-300/25 blur-3xl pointer-events-none"></div>
+        <div class="relative mx-auto w-[270px] rounded-[42px] bg-gradient-to-b from-gray-800 to-gray-950 p-[10px] shadow-[0_40px_80px_rgba(0,0,0,.35)] rotate-[1.5deg]">
+          <div class="relative overflow-hidden rounded-[34px] bg-white" style="height:580px">
+            <!-- Status bar -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 4px;font-size:11px;font-weight:700;position:relative;flex-shrink:0;">
+              <span>9:41</span>
+              <div style="position:absolute;left:50%;transform:translateX(-50%);top:6px;height:16px;width:80px;border-radius:9999px;background:#111827;"></div>
+              <span style="font-size:10px;color:#9ca3af;">●●●</span>
+            </div>
+            <!-- App header -->
+            <div style="padding:4px 14px 0;display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:5px;">
+                <span style="display:inline-flex;height:24px;width:24px;align-items:center;justify-content:center;border-radius:8px;background:#22c55e;color:white;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" fill="currentColor"/></svg></span>
+                <span style="font-size:16px;font-weight:900;letter-spacing:-.5px;">safr</span>
+              </div>
+              <span style="font-size:9px;font-weight:700;color:#22c55e;">🔒 Protected</span>
+            </div>
+            <!-- Tabs -->
+            <div style="padding:6px 14px 0;display:flex;gap:5px;">
+              <div style="flex:1;padding:6px;border-radius:10px;font-size:10px;font-weight:800;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;text-align:center;">Drive</div>
+              <div style="flex:1;padding:6px;border-radius:10px;font-size:10px;font-weight:700;background:#f3f4f6;color:#9ca3af;text-align:center;">Settings</div>
+            </div>
+            <!-- Drive tab content -->
+            <div style="padding:8px 12px 12px;overflow:hidden;">
+              <!-- Status pill -->
+              <div style="display:flex;justify-content:center;margin-bottom:7px;">
+                <span style="display:inline-flex;align-items:center;gap:5px;border-radius:9999px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);padding:5px 11px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#15803d;border:1px solid #86efac;">
+                  <span style="height:6px;width:6px;border-radius:50%;background:#22c55e;" class="animate-pulse-soft"></span>Drive Focus Active
+                </span>
+              </div>
+              <!-- Streak + score bar -->
+              <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:7px;">
+                <div style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fed7aa;border-radius:20px;padding:3px 8px;"><span style="font-size:11px;">🔥</span><span style="font-size:10px;font-weight:900;color:#ea580c;">23</span><span style="font-size:8px;color:#fb923c;font-weight:600;">streak</span></div>
+                <div style="width:1px;height:12px;background:#e5e7eb;"></div>
+                <div style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;border-radius:20px;padding:3px 8px;"><span style="font-size:11px;">🏆</span><span style="font-size:10px;font-weight:900;color:#16a34a;">94</span><span style="font-size:8px;color:#22c55e;font-weight:600;">Drive Score</span></div>
+              </div>
+              <!-- Active toggle -->
+              <div style="border-radius:12px;background:white;border:1px solid #f3f4f6;padding:7px 10px;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 4px rgba(0,0,0,.05);">
+                <div><div style="font-size:11px;font-weight:800;">Safr is ACTIVE</div><div style="font-size:9px;color:#9ca3af;">Tap to turn off</div></div>
+                <div style="position:relative;height:24px;width:44px;border-radius:9999px;background:linear-gradient(135deg,#22c55e,#16a34a);flex-shrink:0;"><span style="position:absolute;right:3px;top:3px;height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 4px rgba(0,0,0,.2);"></span></div>
+              </div>
+              <!-- Speed ring -->
+              <div style="border-radius:14px;background:linear-gradient(135deg,#f9fafb,white);border:1px solid #f3f4f6;padding:8px;margin-bottom:7px;display:flex;justify-content:center;">
+                <div style="position:relative;width:100px;height:100px;">
+                  <svg width="100" height="100" viewBox="0 0 100 100" style="transform:rotate(-90deg);filter:drop-shadow(0 0 6px rgba(34,197,94,.25))">
+                    <circle cx="50" cy="50" r="40" stroke="#f3f4f6" stroke-width="9" fill="none"/>
+                    <circle cx="50" cy="50" r="40" stroke="#22c55e" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="126 999"/>
+                  </svg>
+                  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <div style="font-size:26px;font-weight:900;">38</div>
+                    <div style="font-size:8px;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;font-weight:700;">mph</div>
+                  </div>
+                </div>
+              </div>
+              <!-- Locked apps -->
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin-bottom:5px;">Locked while driving</div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;align-items:center;border-radius:10px;background:linear-gradient(135deg,#fff5f5,#fff);border:1px solid #fee2e2;padding:5px 8px;"><span style="background:#000;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:white;font-size:9px;font-weight:900;flex-shrink:0;margin-right:6px;">T</span><span style="font-size:10px;font-weight:700;flex:1;">TikTok</span><span style="font-size:8px;color:#ef4444;">🔒</span></div>
+                <div style="display:flex;align-items:center;border-radius:10px;background:linear-gradient(135deg,#fff5f5,#fff);border:1px solid #fee2e2;padding:5px 8px;"><span style="background:#e1306c;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:white;font-size:9px;font-weight:900;flex-shrink:0;margin-right:6px;">I</span><span style="font-size:10px;font-weight:700;flex:1;">Instagram</span><span style="font-size:8px;color:#ef4444;">🔒</span></div>
+                <div style="display:flex;align-items:center;border-radius:10px;background:linear-gradient(135deg,#fff5f5,#fff);border:1px solid #fee2e2;padding:5px 8px;"><span style="background:#ff0000;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:white;font-size:9px;font-weight:900;flex-shrink:0;margin-right:6px;">Y</span><span style="font-size:10px;font-weight:700;flex:1;">YouTube</span><span style="font-size:8px;color:#ef4444;">🔒</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Marquee -->
+<div class="bg-ink-900 py-4 overflow-hidden"><div class="marquee flex gap-12 whitespace-nowrap"><span class="text-white/70 text-sm font-medium">🔥 23-day safe driving streak</span><span class="text-brand-400 text-sm font-bold">★★★★★ "My teen finally drives distraction-free"</span><span class="text-white/70 text-sm font-medium">📱 2.1M trips completed distraction-free</span><span class="text-brand-400 text-sm font-bold">★★★★★ "Changed our whole family's driving habits"</span><span class="text-white/70 text-sm font-medium">🏆 #1 Safety App on the App Store</span><span class="text-brand-400 text-sm font-bold">★★★★★ "The streak feature keeps me accountable"</span><span class="text-white/70 text-sm font-medium">🔥 23-day safe driving streak</span><span class="text-brand-400 text-sm font-bold">★★★★★ "My teen finally drives distraction-free"</span><span class="text-white/70 text-sm font-medium">📱 2.1M trips completed distraction-free</span></div></div>
+
+<!-- HOW -->
+<section id="how" class="bg-gradient-to-b from-gray-50 to-white py-24">
+  <div class="mx-auto max-w-7xl px-5"><div class="mx-auto max-w-2xl text-center mb-16"><p class="text-xs font-bold uppercase tracking-widest text-brand-600 mb-3">How it works</p><h2 class="text-4xl font-black tracking-tight text-ink-900">Three steps. Zero distractions.</h2></div>
+  <div class="grid gap-6 md:grid-cols-3">
+    <div class="rounded-3xl border border-ink-100 bg-white p-8 shadow-sm hover:shadow-lg transition-shadow"><div class="text-4xl mb-4">⚙️</div><div class="text-xs font-black tracking-widest text-brand-600 mb-2">STEP 01</div><h3 class="text-xl font-black mb-2">Set your rules</h3><p class="text-sm text-ink-500 leading-relaxed">Pick apps, hours, locations, and speed thresholds in Settings. Set it once — Safr handles the rest.</p></div>
+    <div class="rounded-3xl border-2 border-brand-200 bg-gradient-to-br from-brand-50 to-white p-8 shadow-md hover:shadow-xl transition-shadow"><div class="text-4xl mb-4">🚗</div><div class="text-xs font-black tracking-widest text-brand-600 mb-2">STEP 02</div><h3 class="text-xl font-black mb-2">Drive Focus locks in</h3><p class="text-sm text-ink-500 leading-relaxed">The moment you hit your speed threshold everything distracting disappears. Your Drive Score climbs every safe trip.</p></div>
+    <div class="rounded-3xl border border-ink-100 bg-white p-8 shadow-sm hover:shadow-lg transition-shadow"><div class="text-4xl mb-4">🏆</div><div class="text-xs font-black tracking-widest text-brand-600 mb-2">STEP 03</div><h3 class="text-xl font-black mb-2">Build your streak</h3><p class="text-sm text-ink-500 leading-relaxed">Every safe drive grows your streak and score. Share your stats, challenge family, earn badges.</p></div>
+  </div></div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="py-24 bg-ink-900">
+  <div class="mx-auto max-w-7xl px-5"><div class="mx-auto max-w-2xl text-center mb-16"><p class="text-xs font-bold uppercase tracking-widest text-brand-400 mb-3">Pricing</p><h2 class="text-4xl font-black tracking-tight text-white">Simple pricing. Serious safety.</h2><p class="mt-3 text-ink-400">7-day free trial. No credit card needed. Cancel anytime.</p></div>
+  <div class="grid gap-8 md:grid-cols-2 max-w-3xl mx-auto">
+    <div class="rounded-3xl border border-white/10 bg-white/5 p-8 flex flex-col backdrop-blur"><h3 class="text-xl font-black text-white">Solo</h3><p class="mt-1 text-sm text-ink-400">One focused driver.</p><div class="mt-5 flex items-baseline gap-1"><span class="text-5xl font-black text-white">$9</span><span class="text-lg text-ink-400">/mo</span></div><ul class="mt-6 space-y-3 flex-1 text-sm text-ink-300"><li class="flex gap-3"><span class="text-brand-400 font-bold">✓</span>Auto drive detection</li><li class="flex gap-3"><span class="text-brand-400 font-bold">✓</span>Custom app lock list</li><li class="flex gap-3"><span class="text-brand-400 font-bold">✓</span>Time &amp; location rules</li><li class="flex gap-3"><span class="text-brand-400 font-bold">✓</span>Drive Score &amp; streaks</li><li class="flex gap-3"><span class="text-brand-400 font-bold">✓</span>Passenger verification</li></ul><button onclick="showOnboarding()" class="mt-8 w-full h-12 rounded-2xl border border-white/20 hover:bg-white/10 text-white text-sm font-bold transition-colors">Start Free Trial</button></div>
+    <div class="relative rounded-3xl border-2 border-brand-400 bg-gradient-to-br from-brand-500 to-brand-600 p-8 flex flex-col shadow-[0_0_60px_rgba(34,197,94,.3)]"><span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-white px-4 py-1 text-xs font-black uppercase tracking-wider text-brand-600">Most Popular</span><h3 class="text-xl font-black text-white">Family</h3><p class="mt-1 text-sm text-green-100">Up to 6 members.</p><div class="mt-5 flex items-baseline gap-1"><span class="text-5xl font-black text-white">$14</span><span class="text-lg text-green-100">/mo</span></div><ul class="mt-6 space-y-3 flex-1 text-sm text-green-50"><li class="flex gap-3"><span class="font-bold">✓</span>Everything in Solo</li><li class="flex gap-3"><span class="font-bold">✓</span>Up to 6 family members</li><li class="flex gap-3"><span class="font-bold">✓</span>Child profile controls</li><li class="flex gap-3"><span class="font-bold">✓</span>Family leaderboard</li><li class="flex gap-3"><span class="font-bold">✓</span>Live trip alerts</li><li class="flex gap-3"><span class="font-bold">✓</span>Priority support</li></ul><button onclick="showOnboarding()" class="mt-8 w-full h-12 rounded-2xl bg-white hover:bg-green-50 text-brand-600 text-sm font-black transition-colors shadow-lg">Start Free Trial</button></div>
+  </div></div>
+</section>
+
+<!-- ABOUT + FAQ + FOOTER (condensed) -->
+<section id="about" class="py-24"><div class="mx-auto max-w-3xl px-5 text-center"><p class="text-xs font-bold uppercase tracking-widest text-brand-600 mb-3">About us</p><h2 class="text-4xl font-black tracking-tight text-ink-900">Built by people who nearly lost someone to distracted driving.</h2><p class="mt-5 text-lg text-ink-500 leading-relaxed">Safr started after a near-miss on a Tuesday morning commute. We built the app we wish existed. Today we help over 24,000 families put their phones down and get home safe.</p></div></section>
+<section id="faq" class="bg-gray-50 py-24"><div class="mx-auto max-w-3xl px-5"><div class="text-center mb-12"><p class="text-xs font-bold uppercase tracking-widest text-brand-600 mb-3">FAQ</p><h2 class="text-4xl font-black tracking-tight text-ink-900">Common questions</h2></div><div class="divide-y divide-ink-100 rounded-3xl border border-ink-100 bg-white overflow-hidden shadow-sm"><details class="group p-6"><summary class="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-ink-900">Does Safr work in the background?<span class="ml-4 text-ink-400 text-xl group-open:rotate-45 transition-transform">+</span></summary><p class="mt-3 text-sm text-ink-500">Yes. Once enabled, Safr runs silently and activates Drive Focus the moment your speed crosses your threshold.</p></details><details class="group p-6"><summary class="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-ink-900">How does passenger verification work?<span class="ml-4 text-ink-400 text-xl group-open:rotate-45 transition-transform">+</span></summary><p class="mt-3 text-sm text-ink-500">Tap "Verify Passenger." Take 3 photos — selfie, driver, then both together. Safr verifies you're not the driver and unlocks your apps.</p></details><details class="group p-6"><summary class="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-ink-900">How do I add my child's phone?<span class="ml-4 text-ink-400 text-xl group-open:rotate-45 transition-transform">+</span></summary><p class="mt-3 text-sm text-ink-500">In Family Mode settings, tap "Invite Child." Send them a unique link. When they tap it, they automatically join as a child account under your parent control — no setup needed on their end.</p></details><details class="group p-6"><summary class="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-ink-900">How does the Drive Score work?<span class="ml-4 text-ink-400 text-xl group-open:rotate-45 transition-transform">+</span></summary><p class="mt-3 text-sm text-ink-500">Your score increases every distraction-free trip. Longer streaks and zero bypass attempts push you toward a perfect 100. Share and challenge friends.</p></details></div></div></section>
+<footer class="border-t border-ink-100 bg-white py-16"><div class="mx-auto max-w-7xl px-5"><div class="flex flex-col gap-12 md:flex-row md:justify-between"><div><div class="flex items-center gap-2 mb-4"><span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-md"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" fill="currentColor"/></svg></span><span class="text-xl font-black">Safr</span></div><p class="max-w-xs text-sm text-ink-500">Drive focused. Live protected.</p><div class="mt-4 flex gap-3"><button onclick="showToast('copyToast','📱 iOS app coming soon — join the waitlist!')" class="h-9 px-4 rounded-xl bg-ink-900 text-white text-xs font-bold">App Store</button><button onclick="showToast('copyToast','📱 Android app coming soon — join the waitlist!')" class="h-9 px-4 rounded-xl bg-ink-900 text-white text-xs font-bold">Google Play</button></div></div><div class="grid grid-cols-2 gap-10 sm:grid-cols-4 text-sm"><div><div class="font-black mb-3">Product</div><div class="space-y-2 text-ink-500"><div>Features</div><div>Pricing</div><div>Download</div></div></div><div><div class="font-black mb-3">Company</div><div class="space-y-2 text-ink-500"><div>About</div><div>Careers</div><div>Press</div></div></div><div><div class="font-black mb-3">Resources</div><div class="space-y-2 text-ink-500"><div>Help center</div><div>Safety</div><div>FAQ</div></div></div><div><div class="font-black mb-3">Legal</div><div class="space-y-2 text-ink-500"><div>Privacy</div><div>Terms</div><div>Cookies</div></div></div></div></div><div class="mt-10 border-t border-ink-100 pt-6 text-xs text-ink-400 flex flex-col md:flex-row items-start md:items-center justify-between gap-3"><span>&copy; 2026 Safr, Inc. All rights reserved.</span><div class="flex gap-4"><a href="#" class="hover:text-ink-700">Twitter</a><a href="#" class="hover:text-ink-700">Instagram</a><a href="#" class="hover:text-ink-700">TikTok</a></div></div></div></footer>
+
+<!-- ============================================================
+     ONBOARDING MODAL
+     ============================================================ -->
+<div id="onboardModal" style="display:none;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);padding:16px;">
+  <div style="background:white;border-radius:32px;width:100%;max-width:380px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.4);position:relative;max-height:92vh;overflow-y:auto;" class="no-scrollbar">
+
+    <!-- SCREEN 1: Welcome -->
+    <div id="ob1" style="padding:40px 32px 36px;text-align:center;display:flex;flex-direction:column;align-items:center;">
+      <span style="display:inline-flex;height:64px;width:64px;align-items:center;justify-content:center;border-radius:22px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;box-shadow:0 8px 32px rgba(34,197,94,.4);margin-bottom:20px;"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" fill="currentColor"/><path d="M8.5 12.5l2.4 2.4 4.6-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h2 style="font-size:28px;font-weight:900;color:#111827;margin-bottom:8px;letter-spacing:-.5px;">Welcome to Safr</h2>
+      <p style="font-size:14px;color:#6b7280;line-height:1.6;margin-bottom:32px;">Drive focused. Live protected.<br/>The safety app families trust.</p>
+      <button onclick="goOb(2)" class="onboard-btn" style="margin-bottom:12px;">Create Account</button>
+      <button onclick="goOb('signin')" style="width:100%;padding:13px;border-radius:16px;border:2px solid #e5e7eb;background:white;font-size:14px;font-weight:700;color:#374151;cursor:pointer;">Sign In</button>
+      <p style="font-size:11px;color:#9ca3af;margin-top:16px;">By continuing you agree to our <span style="color:#22c55e;cursor:pointer;font-weight:600;">Terms</span> &amp; <span style="color:#22c55e;cursor:pointer;font-weight:600;">Privacy Policy</span></p>
+    </div>
+
+    <!-- SCREEN: Sign In -->
+    <div id="obSignin" style="display:none;padding:28px 28px 32px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;">
+        <button onclick="goOb(1)" style="height:34px;width:34px;border-radius:50%;border:1.5px solid #e5e7eb;background:white;cursor:pointer;font-size:16px;color:#374151;display:flex;align-items:center;justify-content:center;">←</button>
+        <div><div style="font-size:20px;font-weight:900;color:#111827;">Sign In</div><div style="font-size:11px;color:#9ca3af;margin-top:1px;">Welcome back to Safr</div></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Email Address</label>
+        <input id="signinEmail" class="onboard-input" type="email" placeholder="your@email.com"/>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Password</label>
+        <input id="signinPassword" class="onboard-input" type="password" placeholder="Enter your password"/>
+      </div>
+      <div style="text-align:right;margin-bottom:24px;">
+        <span onclick="showForgotToast()" style="font-size:11px;color:#22c55e;font-weight:700;cursor:pointer;">Forgot password?</span>
+      </div>
+      <div id="signinError" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:11px;color:#dc2626;font-weight:600;">Incorrect email or password. Please try again.</div>
+      <button onclick="doSignIn()" class="onboard-btn" style="margin-bottom:16px;">Sign In</button>
+      <p style="text-align:center;font-size:12px;color:#9ca3af;">Don't have an account? <span onclick="goOb(2)" style="color:#22c55e;font-weight:700;cursor:pointer;">Create one →</span></p>
+    </div>
+
+    <!-- SCREEN 2: Account info -->
+    <div id="ob2" style="display:none;padding:28px 28px 32px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+        <button onclick="goOb(1)" style="height:34px;width:34px;border-radius:50%;border:1.5px solid #e5e7eb;background:white;cursor:pointer;font-size:16px;color:#374151;display:flex;align-items:center;justify-content:center;">←</button>
+        <div><div style="font-size:18px;font-weight:900;color:#111827;">Create Account</div><div style="font-size:11px;color:#9ca3af;margin-top:1px;">Step 1 of 3</div></div>
+      </div>
+      <!-- Progress -->
+      <div style="display:flex;gap:4px;margin-bottom:24px;">
+        <div style="flex:1;height:4px;border-radius:2px;background:#22c55e;"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#e5e7eb;"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#e5e7eb;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">First Name</label><input class="onboard-input" placeholder="Jordan"/></div>
+        <div><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Last Name</label><input class="onboard-input" placeholder="Smith"/></div>
+      </div>
+      <div style="margin-bottom:10px;"><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Email Address</label><input class="onboard-input" type="email" placeholder="jordan@email.com"/></div>
+      <div style="margin-bottom:10px;"><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Password</label><input class="onboard-input" type="password" placeholder="Create a strong password"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Age</label><input class="onboard-input" type="number" placeholder="Age" min="13" max="99"/></div>
+        <div><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Gender</label>
+          <select class="onboard-input" style="appearance:none;cursor:pointer;"><option value="">Select</option><option>Male</option><option>Female</option><option>Non-binary</option><option>Prefer not to say</option></select>
+        </div>
+      </div>
+      <div style="margin-bottom:20px;"><label style="font-size:11px;font-weight:700;color:#374151;display:block;margin-bottom:5px;">Phone Number</label><input class="onboard-input" type="tel" placeholder="(555) 000-0000"/></div>
+      <div id="ob2Error" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:11px;color:#dc2626;font-weight:600;"></div>
+      <button onclick="validateAndContinue()" class="onboard-btn">Continue →</button>
+    </div>
+
+    <!-- SCREEN 3: Plan selection -->
+    <div id="ob3" style="display:none;padding:28px 28px 32px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+        <button onclick="goOb(2)" style="height:34px;width:34px;border-radius:50%;border:1.5px solid #e5e7eb;background:white;cursor:pointer;font-size:16px;color:#374151;display:flex;align-items:center;justify-content:center;">←</button>
+        <div><div style="font-size:18px;font-weight:900;color:#111827;">Choose Your Plan</div><div style="font-size:11px;color:#9ca3af;margin-top:1px;">Step 2 of 3</div></div>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:24px;">
+        <div style="flex:1;height:4px;border-radius:2px;background:#22c55e;"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#22c55e;"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#e5e7eb;"></div>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:14px;font-weight:500;">7-day free trial on all plans. No charge today.</p>
+      <div class="plan-card selected" onclick="selectPlan(this,'solo')" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div><div style="font-size:14px;font-weight:800;color:#111827;">Solo Mode</div><div style="font-size:11px;color:#6b7280;margin-top:2px;">Just for you</div></div>
+          <div style="text-align:right;"><div style="font-size:16px;font-weight:900;color:#111827;">$9<span style="font-size:11px;font-weight:500;color:#9ca3af;">/mo</span></div><div style="font-size:9px;color:#22c55e;font-weight:700;">FREE 7 DAYS</div></div>
+        </div>
+      </div>
+      <div class="plan-card" onclick="selectPlan(this,'family')" style="margin-bottom:20px;position:relative;">
+        <span style="position:absolute;top:-8px;left:14px;background:#22c55e;color:white;font-size:9px;font-weight:800;padding:2px 8px;border-radius:6px;text-transform:uppercase;">Most Popular</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div><div style="font-size:14px;font-weight:800;color:#111827;">Family Mode</div><div style="font-size:11px;color:#6b7280;margin-top:2px;">Up to 6 members</div></div>
+          <div style="text-align:right;"><div style="font-size:16px;font-weight:900;color:#111827;">$14<span style="font-size:11px;font-weight:500;color:#9ca3af;">/mo</span></div><div style="font-size:9px;color:#22c55e;font-weight:700;">FREE 7 DAYS</div></div>
+        </div>
+      </div>
+      <button onclick="goOb(4)" class="onboard-btn">Continue to Payment →</button>
+    </div>
+
+    <!-- SCREEN 4: Payment -->
+    <div id="ob4" style="display:none;background:#0f172a;padding:28px 28px 32px;min-height:100%;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+        <button onclick="goOb(3)" style="height:34px;width:34px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);cursor:pointer;font-size:16px;color:white;display:flex;align-items:center;justify-content:center;">←</button>
+        <div><div style="font-size:18px;font-weight:900;color:white;">Payment Details</div><div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:1px;">Step 3 of 3 · No charge today</div></div>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:24px;">
+        <div style="flex:1;height:4px;border-radius:2px;background:#22c55e;"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#22c55e;"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#22c55e;"></div>
+      </div>
+      <!-- Card visual -->
+      <div style="border-radius:18px;background:linear-gradient(135deg,#1e3a5f,#0f2744);padding:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 32px rgba(0,0,0,.4);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
+          <span style="font-size:14px;font-weight:800;color:rgba(255,255,255,.8);">safr</span>
+          <span style="font-size:22px;">💳</span>
+        </div>
+        <div style="font-size:17px;font-weight:700;color:white;letter-spacing:.2em;margin-bottom:16px;" id="cardDisplayNum">•••• •••• •••• ••••</div>
+        <div style="display:flex;justify-content:space-between;">
+          <div><div style="font-size:9px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;">Card Holder</div><div style="font-size:12px;font-weight:700;color:white;" id="cardDisplayName">YOUR NAME</div></div>
+          <div><div style="font-size:9px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;">Expires</div><div style="font-size:12px;font-weight:700;color:white;" id="cardDisplayExp">MM/YY</div></div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;"><label style="font-size:11px;font-weight:700;color:rgba(255,255,255,.6);display:block;margin-bottom:6px;">Cardholder Name</label><input class="card-input" placeholder="Jordan Smith" oninput="document.getElementById('cardDisplayName').textContent=this.value.toUpperCase()||'YOUR NAME'"/></div>
+      <div style="margin-bottom:12px;"><label style="font-size:11px;font-weight:700;color:rgba(255,255,255,.6);display:block;margin-bottom:6px;">Card Number</label><input class="card-input" placeholder="0000 0000 0000 0000" maxlength="19" oninput="formatCard(this)"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
+        <div><label style="font-size:11px;font-weight:700;color:rgba(255,255,255,.6);display:block;margin-bottom:6px;">Expiry</label><input class="card-input" placeholder="MM/YY" maxlength="5" oninput="formatExp(this)"/></div>
+        <div><label style="font-size:11px;font-weight:700;color:rgba(255,255,255,.6);display:block;margin-bottom:6px;">CVV</label><input class="card-input" placeholder="•••" maxlength="4" type="password"/></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:12px;padding:10px 12px;margin-bottom:20px;">
+        <span style="font-size:16px;">🔒</span>
+        <span style="font-size:11px;color:rgba(255,255,255,.6);font-weight:500;">Your card is encrypted with 256-bit SSL. <strong style="color:#4ade80;">You won't be charged for 7 days.</strong></span>
+      </div>
+      <button onclick="saveAccountFromForm();goOb(5)" style="width:100%;padding:14px;border-radius:16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;font-size:15px;font-weight:900;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,.4);letter-spacing:.01em;">Start My Free Trial 🎉</button>
+    </div>
+
+    <!-- SCREEN 5: Success → enter app -->
+    <div id="ob5" style="display:none;padding:40px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;">
+      <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:20px;box-shadow:0 8px 32px rgba(34,197,94,.4);" class="ring-pulse">🎉</div>
+      <h2 style="font-size:24px;font-weight:900;color:#111827;margin-bottom:8px;">You're all set!</h2>
+      <p style="font-size:14px;color:#6b7280;line-height:1.6;margin-bottom:12px;">Your 7-day free trial has started.<br/>Drive safe and build that streak!</p>
+      <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;border-radius:16px;padding:14px 20px;margin-bottom:28px;width:100%;">
+        <div style="font-size:22px;font-weight:900;color:#15803d;">🔥 0-Day Streak</div>
+        <div style="font-size:11px;color:#16a34a;margin-top:3px;">Complete your first trip to start!</div>
+      </div>
+      <button onclick="enterApp()" class="onboard-btn">Enter Safr →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP DEMO MODAL
+     ============================================================ -->
+<div id="appModal" style="display:none;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);padding:16px;">
+  <div style="background:white;border-radius:32px;width:100%;max-width:365px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.4);position:relative;">
+    <button onclick="hideApp()" style="position:absolute;top:12px;right:12px;z-index:10;height:30px;width:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f3f4f6;border:none;cursor:pointer;font-size:15px;color:#6b7280;font-weight:bold;">✕</button>
+    <div style="background:linear-gradient(170deg,#0f172a,#1e293b);padding:10px;border-radius:32px;">
+      <div style="background:white;border-radius:24px;overflow:hidden;height:680px;display:flex;flex-direction:column;">
+        <!-- Status bar -->
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 20px 4px;font-size:11px;font-weight:700;position:relative;flex-shrink:0;">
+          <span>9:41</span>
+          <div style="position:absolute;left:50%;transform:translateX(-50%);top:6px;height:18px;width:90px;border-radius:9999px;background:#111827;pointer-events:none;"></div>
+          <span style="font-size:10px;color:#9ca3af;">●●●</span>
+        </div>
+        <!-- App header -->
+        <div style="padding:4px 18px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="display:inline-flex;height:28px;width:28px;align-items:center;justify-content:center;border-radius:10px;background:#22c55e;color:white;box-shadow:0 2px 8px rgba(34,197,94,.4);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" fill="currentColor"/></svg></span>
+            <span style="font-size:18px;font-weight:900;letter-spacing:-.5px;">safr</span>
+          </div>
+          <span style="font-size:10px;font-weight:700;color:#22c55e;" id="protectedLabel">🔒 Protected</span>
+        </div>
+        <!-- Tabs -->
+        <div style="padding:8px 18px 0;display:flex;gap:6px;flex-shrink:0;">
+          <button onclick="switchTab('drive')" id="tabDrive" style="flex:1;padding:7px;border-radius:12px;font-size:11px;font-weight:800;border:none;cursor:pointer;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;box-shadow:0 2px 8px rgba(34,197,94,.3);">Drive</button>
+          <button onclick="switchTab('settings')" id="tabSettings" style="flex:1;padding:7px;border-radius:12px;font-size:11px;font-weight:700;border:none;cursor:pointer;background:#f3f4f6;color:#6b7280;">Settings</button>
+        </div>
+
+        <!-- ====== DRIVE TAB ====== -->
+        <div id="driveTab" style="flex:1;overflow-y:auto;padding:10px 16px 20px;position:relative;" class="no-scrollbar">
+
+          <!-- Status pill -->
+          <div style="display:flex;justify-content:center;margin-bottom:10px;">
+            <span id="statusPill" style="display:inline-flex;align-items:center;gap:6px;border-radius:9999px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);padding:6px 14px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#15803d;border:1px solid #86efac;box-shadow:0 2px 8px rgba(34,197,94,.15);">
+              <span id="statusDot" style="height:7px;width:7px;border-radius:50%;background:#22c55e;" class="animate-pulse-soft"></span>
+              <span id="statusText">Drive Focus Active</span>
+            </span>
+          </div>
+
+          <!-- Slim streak + score bar -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;">
+            <div style="display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fed7aa;border-radius:20px;padding:4px 10px;">
+              <span style="font-size:13px;" class="streak-bounce">🔥</span>
+              <span style="font-size:12px;font-weight:900;color:#ea580c;">23</span>
+              <span style="font-size:9px;font-weight:600;color:#fb923c;">streak</span>
+            </div>
+            <div style="width:1px;height:16px;background:#e5e7eb;"></div>
+            <div style="display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;border-radius:20px;padding:4px 10px;">
+              <span style="font-size:13px;">🏆</span>
+              <span style="font-size:12px;font-weight:900;color:#16a34a;">94</span>
+              <span style="font-size:9px;font-weight:600;color:#22c55e;">Drive Score</span>
+            </div>
+          </div>
+
+          <!-- Big toggle -->
+          <div style="border-radius:18px;background:white;border:1.5px solid #f0f0f0;padding:12px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 12px rgba(0,0,0,.06);">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.6);" id="statusDot"></div>
+              <div><div style="font-size:14px;font-weight:800;" id="toggleLabel">Safr is ACTIVE</div><div style="font-size:10px;color:#9ca3af;margin-top:1px;" id="toggleSub">Distraction blocking on</div></div>
+            </div>
+            <button onclick="toggleDrive()" id="bigToggle" style="position:relative;display:inline-flex;height:32px;width:58px;align-items:center;border-radius:9999px;background:linear-gradient(135deg,#22c55e,#16a34a);border:none;cursor:pointer;padding:3px;transition:all .3s;box-shadow:0 3px 10px rgba(34,197,94,.4);flex-shrink:0;">
+              <span id="bigKnob" style="position:absolute;right:3px;height:26px;width:26px;border-radius:50%;background:white;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:all .3s;"></span>
+            </button>
+          </div>
+
+          <!-- GPS status badge -->
+          <div id="gpsBadge" style="display:none;justify-content:center;margin-bottom:6px;">
+            <span id="gpsBadgeInner" style="display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:700;padding:3px 10px;border-radius:20px;background:#f0fdf4;border:1px solid #86efac;color:#15803d;">
+              <span style="height:5px;width:5px;border-radius:50%;background:#22c55e;" class="animate-pulse-soft"></span>
+              <span id="gpsBadgeText">GPS Active</span>
+            </span>
+          </div>
+
+          <!-- Speed ring -->
+          <div style="border-radius:18px;background:linear-gradient(135deg,#f9fafb,white);border:1px solid #f3f4f6;padding:12px;margin-bottom:10px;display:flex;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.05);">
+            <div style="position:relative;display:flex;align-items:center;justify-content:center;width:130px;height:130px;">
+              <svg width="130" height="130" viewBox="0 0 130 130" style="transform:rotate(-90deg);filter:drop-shadow(0 0 10px rgba(34,197,94,.3))">
+                <defs><linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#22c55e"/></linearGradient></defs>
+                <circle cx="65" cy="65" r="52" stroke="#f3f4f6" stroke-width="11" fill="none"/>
+                <circle id="speedArc" cx="65" cy="65" r="52" stroke="url(#arcGrad)" stroke-width="11" stroke-linecap="round" fill="none" stroke-dasharray="0 999" style="transition:stroke-dasharray .6s ease"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <div style="font-size:32px;font-weight:900;" id="speedNum">0</div>
+                <div style="font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:#9ca3af;font-weight:700;">mph</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Allowed apps -->
+          <div class="section-label">Always allowed</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:16px;border:1px solid #e0f2fe;background:#f0f9ff;padding:10px 4px;">
+              <img src="https://www.google.com/s2/favicons?domain=maps.apple.com&sz=64" width="36" height="36" style="border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15);" onerror="this.outerHTML='<span style=\'display:inline-flex;height:36px;width:36px;align-items:center;justify-content:center;border-radius:10px;background:#10b981;color:white;font-size:18px;\'>🗺️</span>'" />
+              <span style="font-size:9px;font-weight:700;color:#0369a1;">Maps</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:16px;border:1px solid #fce7f3;background:#fdf4ff;padding:10px 4px;">
+              <img src="https://www.google.com/s2/favicons?domain=music.apple.com&sz=64" width="36" height="36" style="border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15);" onerror="this.outerHTML='<span style=\'display:inline-flex;height:36px;width:36px;align-items:center;justify-content:center;border-radius:10px;background:#a855f7;color:white;font-size:18px;\'>🎵</span>'" />
+              <span style="font-size:9px;font-weight:700;color:#7e22ce;">Music</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:16px;border:1px solid #dbeafe;background:#eff6ff;padding:10px 4px;">
+              <img src="https://www.google.com/s2/favicons?domain=apple.com&sz=64" width="36" height="36" style="border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15);" onerror="this.outerHTML='<span style=\'display:inline-flex;height:36px;width:36px;align-items:center;justify-content:center;border-radius:10px;background:#3b82f6;color:white;font-size:18px;\'>📞</span>'" />
+              <span style="font-size:9px;font-weight:700;color:#1d4ed8;">Calls</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:16px;border:1px solid #fee2e2;background:#fff5f5;padding:10px 4px;">
+              <span style="display:inline-flex;height:36px;width:36px;align-items:center;justify-content:center;border-radius:10px;background:linear-gradient(135deg,#ef4444,#dc2626);color:white;font-size:18px;box-shadow:0 2px 6px rgba(239,68,68,.35);">🆘</span>
+              <span style="font-size:9px;font-weight:700;color:#dc2626;">SOS</span>
+            </div>
+          </div>
+
+          <!-- Family speed gauges (shown in family mode) -->
+          <div id="familyGaugesSection" style="display:none;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <div class="section-label" style="margin-bottom:0;">Family Speed Monitor</div>
+              <button onclick="switchTab('settings')" style="font-size:9px;font-weight:700;color:#22c55e;background:none;border:none;cursor:pointer;padding:2px 6px;">Manage →</button>
+            </div>
+            <div id="familyGaugesList"></div>
+          </div>
+
+          <!-- Locked apps read-only -->
+          <div class="section-label">Locked while driving</div>
+          <div id="driveLockedList"></div>
+          <div style="font-size:10px;color:#9ca3af;text-align:center;margin-top:6px;font-weight:500;">Manage in <strong style="color:#22c55e;cursor:pointer;" onclick="switchTab('settings')">Settings →</strong></div>
+
+          <!-- Passenger banner -->
+          <div id="passengerBanner" style="margin-top:14px;border-radius:20px;background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fbbf24;padding:14px 16px;box-shadow:0 4px 16px rgba(251,191,36,.2);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+              <span style="font-size:26px;flex-shrink:0;">🚗</span>
+              <div><div style="font-size:13px;font-weight:900;color:#92400e;">Are you a passenger?</div><div style="font-size:10px;color:#b45309;margin-top:2px;">Verify with 3 quick photos to unlock your apps.</div></div>
+            </div>
+            <button onclick="showPassengerCamera()" style="width:100%;padding:10px;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;font-size:12px;font-weight:900;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(245,158,11,.4);">📸 Verify I'm a Passenger</button>
+          </div>
+          <div id="passengerVerified" style="display:none;margin-top:14px;border-radius:20px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #86efac;padding:12px 16px;">
+            <div style="display:flex;align-items:center;gap:10px;"><span style="font-size:22px;">✅</span><div><div style="font-size:13px;font-weight:900;color:#15803d;">Passenger Verified!</div><div style="font-size:10px;color:#16a34a;">Apps unlocked for this trip.</div></div></div>
+          </div>
+          <button onclick="shareScore()" style="width:100%;margin-top:10px;padding:9px;border-radius:14px;background:linear-gradient(135deg,#111827,#1e293b);color:white;font-size:11px;font-weight:800;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">🏆 Share My Drive Score</button>
+        </div>
+
+        <!-- ====== SETTINGS TAB ====== -->
+        <div id="settingsTab" style="display:none;flex:1;overflow-y:auto;padding:10px 16px 20px;" class="no-scrollbar">
+
+          <!-- Subscription -->
+          <div class="section-label">Subscription</div>
+          <div style="border-radius:18px;background:linear-gradient(135deg,#0f172a,#1e293b);padding:14px 16px;margin-bottom:8px;border:1px solid rgba(255,255,255,.08);">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div><div style="font-size:13px;font-weight:800;color:white;" id="currentPlanLabel">Solo Mode</div><div id="currentPlanRenewal" style="font-size:10px;color:rgba(255,255,255,.4);margin-top:2px;">$9/month · Renews Jun 18</div></div>
+              <span style="background:#22c55e;color:white;font-size:9px;font-weight:800;padding:3px 8px;border-radius:8px;text-transform:uppercase;">Active</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button onclick="showSubModal()" style="flex:1;padding:8px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:white;font-size:11px;font-weight:700;cursor:pointer;">Upgrade Plan</button>
+              <button onclick="showCancelModal()" style="flex:1;padding:8px;border-radius:12px;background:transparent;border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);font-size:11px;font-weight:600;cursor:pointer;">Cancel Trial</button>
+            </div>
+          </div>
+
+          <!-- Mode -->
+          <div class="section-label">Account Mode</div>
+          <div class="setting-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div><div style="font-size:13px;font-weight:800;" id="modeTitle">Solo Mode</div><div style="font-size:10px;color:#9ca3af;margin-top:2px;" id="modeSub">Just you. Switch to protect your family.</div></div>
+              <button onclick="toggleMode()" id="modeBtn" style="padding:7px 12px;border-radius:12px;background:#111827;color:white;font-size:10px;font-weight:800;border:none;cursor:pointer;white-space:nowrap;">Family Mode</button>
+            </div>
+          </div>
+
+          <!-- Family section -->
+          <div id="familySection" style="display:none;">
+
+            <!-- Parent: Family Code Card -->
+            <div style="border-radius:18px;background:linear-gradient(135deg,#0f172a,#1e293b);padding:16px;margin-bottom:10px;border:1px solid rgba(255,255,255,.08);">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="font-size:16px;">🔗</span>
+                <div><div style="font-size:13px;font-weight:800;color:white;">Your Family Code</div><div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:1px;">Share this with your child so they can link to your account</div></div>
+              </div>
+              <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <span style="font-size:24px;font-weight:900;color:white;letter-spacing:.25em;font-family:monospace;" class="family-code-display">------</span>
+                <button onclick="copyFamilyCode()" style="padding:7px 14px;border-radius:10px;background:#22c55e;color:white;font-size:11px;font-weight:800;border:none;cursor:pointer;">Copy</button>
+              </div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);line-height:1.5;">
+                🔒 When your child enters this code, you control their Safr.<br>
+                They cannot turn it off unless you allow it.
+              </div>
+            </div>
+
+            <!-- Children list -->
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <div class="section-label" style="margin-bottom:0;">Connected Children</div>
+              <span style="font-size:9px;color:#9ca3af;font-weight:600;">Toggle = shows on Drive tab</span>
+            </div>
+            <div id="childProfileList"></div>
+
+            <!-- Grant self-control notice -->
+            <div style="border-radius:14px;background:#fffbeb;border:1px solid #fde68a;padding:10px 12px;margin-bottom:8px;">
+              <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:2px;">👆 About Child Self-Control</div>
+              <div style="font-size:10px;color:#b45309;line-height:1.5;">By default, children cannot override Safr. When you toggle a child OFF below, their phone automatically deactivates Safr — they cannot turn it back on without your permission.</div>
+            </div>
+          </div>
+
+          <!-- Child: Join Family section (always visible in settings) -->
+          <div class="section-label">Child Account Linking</div>
+          <div id="joinFamilySection" style="border-radius:18px;background:white;border:1.5px solid #e5e7eb;padding:14px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:800;margin-bottom:4px;">📲 Connect to a Parent Account</div>
+            <div style="font-size:10px;color:#6b7280;margin-bottom:10px;line-height:1.5;">Enter the 6-character code your parent shared with you. Once connected, your parent can monitor your speed and control your Safr remotely.</div>
+            <div style="display:flex;gap:8px;">
+              <input id="joinCodeInput" placeholder="Enter code e.g. AB3X7Z" maxlength="6" style="flex:1;padding:10px 12px;border-radius:12px;border:1.5px solid #e5e7eb;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.15em;outline:none;font-family:monospace;" oninput="this.value=this.value.toUpperCase()" />
+              <button onclick="submitJoinCode()" style="padding:10px 16px;border-radius:12px;background:#111827;color:white;font-size:11px;font-weight:800;border:none;cursor:pointer;white-space:nowrap;">Join →</button>
+            </div>
+          </div>
+          <div id="childLinkedSection" style="display:none;border-radius:18px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;padding:14px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:22px;">✅</span>
+              <div>
+                <div style="font-size:12px;font-weight:800;color:#15803d;">Linked to Parent Account</div>
+                <div style="font-size:10px;color:#16a34a;" id="childLinkedFamily">Your parent controls your Safr</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedule -->
+          <div class="section-label">Drive Focus Schedule</div>
+          <div class="setting-card">
+            <div style="font-size:11px;font-weight:800;margin-bottom:8px;">Active Hours</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="pill-btn active" onclick="selectSchedule(this,'always')">Always On</button>
+              <button class="pill-btn" onclick="selectSchedule(this,'custom')">Custom Hours</button>
+              <button class="pill-btn" onclick="selectSchedule(this,'school')">School Hours</button>
+            </div>
+            <div id="customHoursRow" style="display:none;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#374151;flex-wrap:wrap;"><span>From</span><input type="time" value="07:00" class="time-input"/><span>to</span><input type="time" value="22:00" class="time-input"/></div>
+            <div id="schoolHoursNote" style="display:none;font-size:10px;color:#6b7280;background:#f9fafb;border-radius:10px;padding:8px 10px;margin-top:4px;">📚 Mon–Fri, 7:00 AM – 3:30 PM automatically.</div>
+          </div>
+          <div class="setting-card">
+            <div style="font-size:11px;font-weight:800;margin-bottom:8px;">Active Days</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="pill-btn active" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Mon</button>
+              <button class="pill-btn active" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Tue</button>
+              <button class="pill-btn active" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Wed</button>
+              <button class="pill-btn active" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Thu</button>
+              <button class="pill-btn active" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Fri</button>
+              <button class="pill-btn" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Sat</button>
+              <button class="pill-btn" onclick="this.classList.toggle('active')" style="padding:4px 8px;">Sun</button>
+            </div>
+          </div>
+
+          <!-- Speed -->
+          <div class="section-label">Speed & Activation</div>
+          <div class="setting-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div style="font-size:11px;font-weight:800;">Speed Threshold</div><span id="speedThreshLabel" style="font-size:12px;font-weight:900;color:#22c55e;">15 mph</span></div>
+            <input type="range" min="5" max="30" value="15" oninput="document.getElementById('speedThreshLabel').textContent=this.value+' mph'"/>
+            <div style="font-size:9px;color:#9ca3af;margin-top:4px;">Drive Focus activates above this speed.</div>
+          </div>
+          <div class="setting-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div style="font-size:11px;font-weight:800;">Grace Period After Stopping</div><span id="gracePeriodLabel" style="font-size:12px;font-weight:900;color:#22c55e;">30 sec</span></div>
+            <input type="range" min="0" max="120" step="10" value="30" oninput="document.getElementById('gracePeriodLabel').textContent=this.value+' sec'"/>
+          </div>
+
+          <!-- Location -->
+          <div class="section-label">Location Rules</div>
+          <div class="setting-card">
+            <div style="font-size:11px;font-weight:800;margin-bottom:10px;">Auto-Activate Near</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:18px;">🏠</span><div><div style="font-size:11px;font-weight:700;">Home Zone</div><div style="font-size:9px;color:#9ca3af;">0.5 mi radius</div></div></div><button class="mini-toggle" style="height:22px;width:40px;background:#22c55e;" onclick="toggleLoc(this)"><span style="height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-left:auto;"></span></button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:18px;">🏫</span><div><div style="font-size:11px;font-weight:700;">School Zone</div><div style="font-size:9px;color:#9ca3af;">Auto-detect school zones</div></div></div><button class="mini-toggle" style="height:22px;width:40px;background:#22c55e;" onclick="toggleLoc(this)"><span style="height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-left:auto;"></span></button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:18px;">🛣️</span><div><div style="font-size:11px;font-weight:700;">Highway Mode</div><div style="font-size:9px;color:#9ca3af;">Stricter rules on highways</div></div></div><button class="mini-toggle" style="height:22px;width:40px;background:#e5e7eb;" onclick="toggleLoc(this)"><span style="height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-right:auto;"></span></button></div>
+            <button style="width:100%;margin-top:10px;padding:7px;border-radius:10px;border:2px dashed #d1d5db;background:transparent;font-size:10px;font-weight:700;color:#9ca3af;cursor:pointer;" onclick="this.textContent='📍 Location Added ✓';this.style.borderColor='#22c55e';this.style.color='#22c55e';">+ Add Custom Location</button>
+          </div>
+
+          <!-- Notifications -->
+          <div class="section-label">Notifications</div>
+          <div class="setting-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><div><div style="font-size:11px;font-weight:700;">Drive Start Alert</div><div style="font-size:9px;color:#9ca3af;">When Drive Focus activates</div></div><button class="mini-toggle" style="height:22px;width:40px;background:#22c55e;" onclick="toggleLoc(this)"><span style="height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-left:auto;"></span></button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><div><div style="font-size:11px;font-weight:700;">Bypass Attempt Alert</div><div style="font-size:9px;color:#9ca3af;">If someone tries to override</div></div><button class="mini-toggle" style="height:22px;width:40px;background:#22c55e;" onclick="toggleLoc(this)"><span style="height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-left:auto;"></span></button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><div><div style="font-size:11px;font-weight:700;">Weekly Summary</div><div style="font-size:9px;color:#9ca3af;">Focus report every Sunday</div></div><button class="mini-toggle" style="height:22px;width:40px;background:#e5e7eb;" onclick="toggleLoc(this)"><span style="height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px rgba(0,0,0,.2);margin-right:auto;"></span></button></div>
+          </div>
+
+          <!-- App Lock List -->
+          <div class="section-label">App Lock List</div>
+          <div style="font-size:10px;color:#9ca3af;margin-bottom:8px;font-weight:500;">Toggle which apps lock when Drive Focus is active.</div>
+          <div style="position:relative;margin-bottom:8px;">
+            <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;">🔍</span>
+            <input id="appSearch" type="text" placeholder="Search apps…" oninput="filterApps(this.value)" style="width:100%;padding:8px 10px 8px 32px;border-radius:12px;border:1.5px solid #e5e7eb;font-size:11px;background:#f9fafb;outline:none;font-weight:500;"/>
+          </div>
+          <div id="settingsAppList"></div>
+          <div style="margin-top:8px;border-radius:14px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;padding:10px 12px;"><p style="font-size:10px;color:#15803d;font-weight:600;">Changes take effect the next time Drive Focus activates.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Subscription change modal -->
+<div id="subModal" style="display:none;position:fixed;inset:0;z-index:70;align-items:center;justify-content:center;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);padding:20px;">
+  <div style="background:white;border-radius:28px;width:100%;max-width:350px;padding:28px;box-shadow:0 30px 60px rgba(0,0,0,.35);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div style="font-size:18px;font-weight:900;color:#111827;">Change Subscription</div>
+      <button onclick="document.getElementById('subModal').style.display='none'" style="height:30px;width:30px;border-radius:50%;background:#f3f4f6;border:none;cursor:pointer;font-size:14px;">✕</button>
+    </div>
+    <div style="font-size:11px;color:#9ca3af;margin-bottom:18px;font-weight:500;">Current plan: <strong id="subCurrentLabel" style="color:#374151;">Solo Mode — $9/mo</strong></div>
+
+    <!-- Plans -->
+    <div id="subPlanSolo" class="plan-card selected" onclick="pickSubPlan('solo')" style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:13px;font-weight:800;">Solo Mode</div><div style="font-size:10px;color:#6b7280;">Just for you</div></div>
+        <div style="text-align:right;"><div style="font-size:16px;font-weight:900;">$9<span style="font-size:10px;color:#9ca3af;">/mo</span></div></div>
+      </div>
+    </div>
+    <div id="subPlanFamily" class="plan-card" onclick="pickSubPlan('family')" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:13px;font-weight:800;">Family Mode</div><div style="font-size:10px;color:#6b7280;">Up to 6 members</div></div>
+        <div style="text-align:right;"><div style="font-size:16px;font-weight:900;">$14<span style="font-size:10px;color:#9ca3af;">/mo</span></div></div>
+      </div>
+    </div>
+
+    <!-- Charge summary box -->
+    <div id="subChargeSummary" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:14px;padding:12px 14px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:800;color:#15803d;margin-bottom:4px;">📋 Billing Summary</div>
+      <div style="font-size:11px;color:#374151;line-height:1.7;">
+        New plan: <strong id="subNewPlanName">Solo Mode</strong><br/>
+        You will be charged <strong id="subNewPrice" style="color:#15803d;">$9</strong> per month<br/>
+        <span style="font-size:10px;color:#6b7280;">Starting <strong id="subStartDate"></strong> · Cancel anytime</span>
+      </div>
+    </div>
+
+    <!-- Agreement checkbox -->
+    <label style="display:flex;align-items:flex-start;gap:10px;margin-bottom:18px;cursor:pointer;">
+      <input type="checkbox" id="subAgreeCheck" onchange="updateSubBtn()" style="width:18px;height:18px;margin-top:1px;accent-color:#22c55e;flex-shrink:0;cursor:pointer;"/>
+      <span style="font-size:11px;color:#374151;line-height:1.5;">I agree to be charged <strong id="subAgreePriceLabel">$9/month</strong> after my trial ends. I understand I can cancel anytime from Settings.</span>
+    </label>
+
+    <button id="subConfirmBtn" onclick="confirmSubChange()" disabled style="width:100%;padding:13px;border-radius:16px;background:#d1fae5;color:#6b7280;font-size:14px;font-weight:900;border:none;cursor:not-allowed;transition:all .2s;">Check the box to confirm</button>
+  </div>
+</div>
+
+<!-- Cancel Trial Modal -->
+<div id="cancelModal" style="display:none;position:fixed;inset:0;z-index:70;align-items:center;justify-content:center;background:rgba(0,0,0,.75);backdrop-filter:blur(10px);padding:20px;">
+  <div style="background:white;border-radius:28px;width:100%;max-width:340px;padding:28px;box-shadow:0 30px 60px rgba(0,0,0,.35);">
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
+      <div style="font-size:18px;font-weight:900;color:#111827;margin-bottom:6px;">Cancel Free Trial?</div>
+      <div style="font-size:12px;color:#6b7280;line-height:1.6;">You still have <strong style="color:#111827;" id="cancelDaysLeft">7 days</strong> left in your free trial. If you cancel now, you'll lose access at the end of your current billing period.</div>
+    </div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:12px 14px;margin-bottom:20px;">
+      <div style="font-size:11px;font-weight:700;color:#dc2626;margin-bottom:2px;">You'll lose access to:</div>
+      <div style="font-size:11px;color:#7f1d1d;line-height:1.7;">• Automatic app locking while driving<br/>• Drive Score &amp; streak tracking<br/>• All scheduled safety rules</div>
+    </div>
+    <button onclick="confirmCancel()" style="width:100%;padding:12px;border-radius:14px;background:#dc2626;color:white;font-size:13px;font-weight:800;border:none;cursor:pointer;margin-bottom:10px;">Yes, Cancel My Trial</button>
+    <button onclick="document.getElementById('cancelModal').style.display='none'" style="width:100%;padding:12px;border-radius:14px;background:#f9fafb;border:1px solid #e5e7eb;color:#374151;font-size:13px;font-weight:700;cursor:pointer;">Never Mind — Keep Safr</button>
+  </div>
+</div>
+
+<!-- Passenger Camera Modal -->
+<div id="cameraModal" style="display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;background:rgba(0,0,0,.88);padding:16px;">
+  <div style="background:#111;border-radius:26px;width:100%;max-width:340px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.7);">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;">
+      <div>
+        <div style="font-size:15px;font-weight:800;color:white;" id="photoStepLabel">Photo 1 of 3</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:1px;">Passenger Verification</div>
+      </div>
+      <button onclick="hideCameraModal()" style="height:32px;width:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.1);border:none;cursor:pointer;font-size:14px;color:rgba(255,255,255,.7);">✕</button>
+    </div>
+    <!-- Step dots -->
+    <div style="display:flex;align-items:center;gap:5px;padding:0 18px 14px;">
+      <span id="dot0" style="height:3px;border-radius:2px;background:#22c55e;flex:1;transition:all .35s;"></span>
+      <span id="dot1" style="height:3px;border-radius:2px;background:rgba(255,255,255,.2);flex:1;transition:all .35s;"></span>
+      <span id="dot2" style="height:3px;border-radius:2px;background:rgba(255,255,255,.2);flex:1;transition:all .35s;"></span>
+    </div>
+
+    <div id="cameraMain" style="display:flex;flex-direction:column;">
+      <!-- Viewfinder -->
+      <div style="position:relative;width:100%;background:#000;overflow:hidden;" id="viewfinder">
+        <video id="cameraPreview" autoplay playsinline muted style="width:100%;display:block;max-height:280px;object-fit:cover;"></video>
+        <!-- Clean oval face guide only -->
+        <div style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;">
+          <div id="faceGuide" style="width:140px;height:175px;border-radius:50%;border:2px solid rgba(255,255,255,.5);position:absolute;"></div>
+        </div>
+        <!-- No-camera fallback -->
+        <div id="noCameraNote" style="display:none;position:absolute;inset:0;min-height:240px;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#1c1c1e;">
+          <div style="width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:28px;">📷</div>
+          <span style="font-size:12px;color:rgba(255,255,255,.4);text-align:center;padding:0 28px;line-height:1.5;">Camera access is required.<br/>Use on a phone to take real photos.</span>
+        </div>
+        <div id="cameraFlash" style="position:absolute;inset:0;background:white;opacity:0;transition:opacity .1s;pointer-events:none;"></div>
+      </div>
+
+      <!-- Instruction -->
+      <div style="padding:14px 18px 8px;background:#111;">
+        <div style="font-size:14px;font-weight:800;color:white;" id="photoInstruction">Take a selfie of yourself</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:4px;line-height:1.5;" id="photoHint">Look directly at the camera to confirm you're the passenger.</div>
+      </div>
+
+      <!-- Controls -->
+      <div style="padding:12px 18px 20px;display:flex;align-items:center;justify-content:space-between;background:#111;">
+        <!-- Last photo thumbnail -->
+        <div id="lastPhotoThumb" style="width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:20px;border:1px solid rgba(255,255,255,.1);overflow:hidden;"></div>
+        <!-- Shutter -->
+        <button id="shutterBtn" onclick="takePhoto()" style="width:66px;height:66px;border-radius:50%;border:3px solid rgba(255,255,255,.3);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s;" onmousedown="this.style.transform='scale(.92)'" onmouseup="this.style.transform='scale(1)'">
+          <div style="width:54px;height:54px;border-radius:50%;background:white;"></div>
+        </button>
+        <!-- Flip -->
+        <button onclick="flipCam()" style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Success state -->
+    <div id="cameraSuccess" style="display:none;flex-direction:column;align-items:center;padding:28px 24px 32px;text-align:center;background:#111;">
+      <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;margin-bottom:14px;box-shadow:0 4px 24px rgba(34,197,94,.4);">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div style="font-size:20px;font-weight:900;color:white;margin-bottom:6px;">Passenger Verified!</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.5);line-height:1.6;margin-bottom:20px;">All 3 photos confirmed.<br/>Your apps are now unlocked for this trip.</div>
+      <div style="display:flex;gap:6px;margin-bottom:22px;">
+        <div style="flex:1;height:60px;border-radius:12px;background:#1c1c1e;display:flex;align-items:center;justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7"/></svg><span style="font-size:9px;color:rgba(255,255,255,.4);margin-left:4px;font-weight:600;">You</span></div>
+        <div style="flex:1;height:60px;border-radius:12px;background:#1c1c1e;display:flex;align-items:center;justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7"/></svg><span style="font-size:9px;color:rgba(255,255,255,.4);margin-left:4px;font-weight:600;">Driver</span></div>
+        <div style="flex:1;height:60px;border-radius:12px;background:#1c1c1e;display:flex;align-items:center;justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.5"><circle cx="9" cy="8" r="3"/><circle cx="15" cy="8" r="3"/><path d="M2 20c0-3 2.8-5.5 7-5.5M22 20c0-3-2.8-5.5-7-5.5"/></svg><span style="font-size:9px;color:rgba(255,255,255,.4);margin-left:4px;font-weight:600;">Both</span></div>
+      </div>
+      <button onclick="completeVerification()" style="width:100%;padding:14px;border-radius:16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;font-size:14px;font-weight:900;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(34,197,94,.35);">Unlock My Apps →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share toast -->
+<div id="shareToast" style="display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 24px;border-radius:20px;font-size:13px;font-weight:700;z-index:999;box-shadow:0 8px 32px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);white-space:nowrap;">🏆 Drive Score copied! Share with friends.</div>
+<div id="copyToast" style="display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#22c55e;color:white;padding:12px 24px;border-radius:20px;font-size:13px;font-weight:700;z-index:999;box-shadow:0 8px 24px rgba(34,197,94,.4);white-space:nowrap;">✓ Invite link copied!</div>
+
+<script>
+// ── Data ───────────────────────────────────────────────────────────────────
+const apps=[
+  {id:'tiktok',    name:'TikTok',      bg:'#000',    locked:true,  cat:'Social',      domain:'tiktok.com'},
+  {id:'instagram', name:'Instagram',   bg:'#e1306c', locked:true,  cat:'Social',      domain:'instagram.com'},
+  {id:'snapchat',  name:'Snapchat',    bg:'#fffc00', locked:true,  cat:'Social',      fg:'#000', domain:'snapchat.com'},
+  {id:'x',         name:'X (Twitter)', bg:'#111827', locked:false, cat:'Social',      domain:'x.com'},
+  {id:'facebook',  name:'Facebook',    bg:'#1877f2', locked:false, cat:'Social',      domain:'facebook.com'},
+  {id:'threads',   name:'Threads',     bg:'#000',    locked:false, cat:'Social',      domain:'threads.net'},
+  {id:'bereal',    name:'BeReal',      bg:'#111827', locked:false, cat:'Social',      domain:'bereal.com'},
+  {id:'pinterest', name:'Pinterest',   bg:'#e60023', locked:false, cat:'Social',      domain:'pinterest.com'},
+  {id:'linkedin',  name:'LinkedIn',    bg:'#0077b5', locked:false, cat:'Social',      domain:'linkedin.com'},
+  {id:'youtube',   name:'YouTube',     bg:'#ff0000', locked:true,  cat:'Entertainment',domain:'youtube.com'},
+  {id:'netflix',   name:'Netflix',     bg:'#e50914', locked:true,  cat:'Entertainment',domain:'netflix.com'},
+  {id:'hulu',      name:'Hulu',        bg:'#1ce783', locked:false, cat:'Entertainment',domain:'hulu.com'},
+  {id:'disney',    name:'Disney+',     bg:'#0b3d91', locked:false, cat:'Entertainment',domain:'disneyplus.com'},
+  {id:'twitch',    name:'Twitch',      bg:'#9146ff', locked:false, cat:'Entertainment',domain:'twitch.tv'},
+  {id:'hbomax',    name:'Max',         bg:'#002be7', locked:false, cat:'Entertainment',domain:'max.com'},
+  {id:'spotify',   name:'Spotify',     bg:'#1db954', locked:false, cat:'Music',       domain:'spotify.com'},
+  {id:'applemus',  name:'Apple Music', bg:'#fc3c44', locked:false, cat:'Music',       domain:'music.apple.com'},
+  {id:'roblox',    name:'Roblox',      bg:'#e00000', locked:true,  cat:'Gaming',      domain:'roblox.com'},
+  {id:'minecraft', name:'Minecraft',   bg:'#5d8a1a', locked:false, cat:'Gaming',      domain:'minecraft.net'},
+  {id:'fortnite',  name:'Fortnite',    bg:'#1b1b2f', locked:false, cat:'Gaming',      domain:'fortnite.com'},
+  {id:'cod',       name:'Call of Duty',bg:'#1a1a1a', locked:false, cat:'Gaming',      domain:'callofduty.com'},
+  {id:'pokemon',   name:'Pokémon GO',  bg:'#ef5350', locked:false, cat:'Gaming',      domain:'pokemongo.com'},
+  {id:'whatsapp',  name:'WhatsApp',    bg:'#25d366', locked:false, cat:'Messaging',   domain:'whatsapp.com'},
+  {id:'telegram',  name:'Telegram',    bg:'#26a5e4', locked:false, cat:'Messaging',   domain:'telegram.org'},
+  {id:'discord',   name:'Discord',     bg:'#5865f2', locked:false, cat:'Messaging',   domain:'discord.com'},
+  {id:'messenger', name:'Messenger',   bg:'#0078ff', locked:false, cat:'Messaging',   domain:'messenger.com'},
+  {id:'signal',    name:'Signal',      bg:'#2592e9', locked:false, cat:'Messaging',   domain:'signal.org'},
+  {id:'amazon',    name:'Amazon',      bg:'#ff9900', locked:false, cat:'Shopping',fg:'#000'},
+  {id:'ebay',      name:'eBay',        bg:'#e53238', locked:false, cat:'Shopping'},
+  {id:'shein',     name:'SHEIN',       bg:'#000',    locked:false, cat:'Shopping'},
+  {id:'reddit',    name:'Reddit',      bg:'#ff4500', locked:false, cat:'News',        domain:'reddit.com'},
+  {id:'gmail',     name:'Gmail',       bg:'#ea4335', locked:false, cat:'Productivity', domain:'gmail.com'},
+  {id:'chrome',    name:'Chrome',      bg:'#4285f4', locked:false, cat:'Productivity', domain:'google.com/chrome'},
+  {id:'safari',    name:'Safari',      bg:'#006cff', locked:false, cat:'Productivity', domain:'apple.com'},
+];
+const children=[
+  {id:'emma', name:'Emma', age:14,initials:'EM',color:'#6366f1',active:true},
+  {id:'tyler',name:'Tyler',age:16,initials:'TY',color:'#0ea5e9',active:true},
+  {id:'sofia',name:'Sofia',age:11,initials:'SO',color:'#f43f5e',active:false},
+];
+
+let driveActive=true,isFamilyMode=false;
+let speedInterval=null,speedFrame=0;
+let cameraStream=null,photosTaken=0,facingMode='user';
+let appSearchTerm='';
+let selectedPlan='solo';
+const speedPattern=[18,24,31,38,42,47,51,55,58,60,57,53,49,45,41,38,36,34,33,35];
+const photoSteps=[
+  {label:'Photo 1 of 3',instruction:'📸 Take a selfie of yourself',hint:'Look directly at camera to confirm you\'re the passenger.',thumb:'🤳'},
+  {label:'Photo 2 of 3',instruction:'📸 Now photograph the driver',hint:'Point camera at the driver. They must be clearly visible.',thumb:'🧑‍✈️'},
+  {label:'Photo 3 of 3',instruction:'📸 Both of you in frame',hint:'Tilt so both faces are visible together.',thumb:'👥'},
+];
+
+// ── Renders ────────────────────────────────────────────────────────────────
+function appIconHtml(a, size=32, radius=9){
+  const d=a.domain||'';
+  return `<div style="width:${size}px;height:${size}px;border-radius:${radius}px;background:${a.bg};flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.15);">
+    <img src="https://www.google.com/s2/favicons?domain=${d}&sz=64" width="${size}" height="${size}" style="border-radius:${radius}px;object-fit:cover;" onerror="this.outerHTML='<span style=\\'color:${a.fg||'white'};font-size:${Math.round(size*.45)}px;font-weight:900;\\'>${a.name[0]}</span>'" />
+  </div>`;
+}
+
+function renderDriveLockedList(){
+  const el=document.getElementById('driveLockedList');if(!el)return;
+  const locked=apps.filter(a=>a.locked);
+  if(!locked.length){el.innerHTML='<div style="font-size:10px;color:#9ca3af;text-align:center;padding:6px 0;">No apps locked. Add in Settings.</div>';return;}
+  el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${locked.map(a=>`
+    <div style="display:flex;align-items:center;gap:8px;border-radius:14px;background:white;border:1px solid #fee2e2;padding:8px 10px;box-shadow:0 1px 4px rgba(239,68,68,.08);">
+      ${appIconHtml(a,30,8)}
+      <div style="flex:1;min-width:0;"><div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.name}</div><div style="font-size:9px;color:#ef4444;font-weight:600;">🔒 Locked</div></div>
+    </div>`).join('')}</div>`;
+}
+
+function filterApps(q){appSearchTerm=q.toLowerCase();renderSettingsApps();}
+
+function renderSettingsApps(){
+  const el=document.getElementById('settingsAppList');if(!el)return;
+  const filtered=apps.filter(a=>a.name.toLowerCase().includes(appSearchTerm));
+  if(!filtered.length){el.innerHTML='<div style="text-align:center;font-size:11px;color:#9ca3af;padding:12px 0;">No apps found.</div>';return;}
+  const cats=[...new Set(filtered.map(a=>a.cat))];
+  el.innerHTML=cats.map(cat=>`
+    <div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin:10px 0 5px;padding-left:2px;">${cat}</div>
+    ${filtered.filter(a=>a.cat===cat).map(a=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;border-radius:14px;border:1px solid ${a.locked?'#dcfce7':'#f3f4f6'};background:${a.locked?'#f0fdf4':'white'};padding:8px 12px;margin-bottom:5px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:all .2s;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${appIconHtml(a,34,10)}
+          <div><div style="font-size:12px;font-weight:700;">${a.name}</div><div style="font-size:9px;color:${a.locked?'#16a34a':'#9ca3af'};font-weight:600;">${a.locked?'🔒 Blocked while driving':'✓ Allowed'}</div></div>
+        </div>
+        <button onclick="toggleApp('${a.id}')" style="display:inline-flex;height:26px;width:46px;align-items:center;border-radius:9999px;background:${a.locked?'linear-gradient(135deg,#22c55e,#16a34a)':'#e5e7eb'};padding:3px;border:none;cursor:pointer;flex-shrink:0;box-shadow:${a.locked?'0 2px 8px rgba(34,197,94,.35)':'none'};transition:all .25s;">
+          <span style="height:20px;width:20px;border-radius:50%;background:white;box-shadow:0 1px 4px rgba(0,0,0,.2);${a.locked?'margin-left:auto':'margin-right:auto'};transition:margin .25s;"></span>
+        </button>
+      </div>`).join('')}`).join('');
+}
+
+function renderChildProfiles(){
+  const el=document.getElementById('childProfileList');if(!el)return;
+  el.innerHTML=children.map(c=>`
+    <div style="background:${c.active?'white':'#fafafa'};border:1.5px solid ${c.active?'#dcfce7':'#f3f4f6'};border-radius:18px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.04);transition:all .2s;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="position:relative;">
+          <span style="display:inline-flex;height:42px;width:42px;align-items:center;justify-content:center;border-radius:50%;background:${c.color};color:white;font-size:14px;font-weight:800;flex-shrink:0;box-shadow:0 2px 8px ${c.color}50;">${c.initials}</span>
+          <span style="position:absolute;bottom:0;right:0;height:12px;width:12px;border-radius:50%;background:${c.active?'#22c55e':'#d1d5db'};border:2px solid white;"></span>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:800;">${c.name}</div>
+          <div style="font-size:10px;margin-top:1px;">${c.active?'<span style="color:#16a34a;font-weight:700;">● Safr Active · Speed monitored</span>':'<span style="color:#9ca3af;">○ Safr Off · Not shown on Drive tab</span>'}</div>
+        </div>
+      </div>
+      <button onclick="toggleChild('${c.id}')" style="display:inline-flex;height:26px;width:48px;align-items:center;border-radius:9999px;background:${c.active?'linear-gradient(135deg,#22c55e,#16a34a)':'#e5e7eb'};padding:3px;border:none;cursor:pointer;flex-shrink:0;box-shadow:${c.active?'0 2px 8px rgba(34,197,94,.35)':'none'};transition:all .25s;">
+        <span style="height:20px;width:20px;border-radius:50%;background:white;box-shadow:0 1px 4px rgba(0,0,0,.2);${c.active?'margin-left:auto':'margin-right:auto'};transition:margin .25s;"></span>
+      </button>
+    </div>`).join('');
+}
+
+// ── Actions ────────────────────────────────────────────────────────────────
+function toggleApp(id){const a=apps.find(x=>x.id===id);if(a){a.locked=!a.locked;renderSettingsApps();renderDriveLockedList();}}
+function toggleChild(id){
+  const c=children.find(x=>x.id===id);
+  if(!c)return;
+  c.active=!c.active;
+  renderChildProfiles();
+  // Sync to Firestore so child's phone responds immediately
+  if(myFamilyCode)toggleChildFirestore(myFamilyCode,id,c.active);
+  if(isFamilyMode){
+    renderFamilyGauges();
+    startFamilySpeeds();
+  }
+}
+
+function toggleDrive(){
+  driveActive=!driveActive;
+  const btn=document.getElementById('bigToggle'),knob=document.getElementById('bigKnob');
+  btn.style.background=driveActive?'linear-gradient(135deg,#22c55e,#16a34a)':'#e5e7eb';
+  btn.style.boxShadow=driveActive?'0 2px 8px rgba(34,197,94,.4)':'none';
+  knob.style.left=driveActive?'auto':'3px';knob.style.right=driveActive?'3px':'auto';
+  document.getElementById('toggleLabel').textContent=driveActive?'Safr is ACTIVE':'Safr is OFF';
+  document.getElementById('toggleSub').textContent=driveActive?'Distraction blocking on':'Tap to activate';
+  const dot=document.getElementById('statusDot');
+  if(dot){dot.style.background=driveActive?'#22c55e':'#d1d5db';dot.style.boxShadow=driveActive?'0 0 8px rgba(34,197,94,.6)':'none';}
+  document.getElementById('statusText').textContent=driveActive?'Drive Focus Active':'Drive Focus Off';
+  const pill=document.getElementById('statusPill');
+  pill.style.background=driveActive?'linear-gradient(135deg,#f0fdf4,#dcfce7)':'#f9fafb';
+  pill.style.borderColor=driveActive?'#86efac':'#e5e7eb';
+  pill.style.color=driveActive?'#15803d':'#9ca3af';
+  document.getElementById('statusDot').style.background=driveActive?'#22c55e':'#d1d5db';
+  document.getElementById('protectedLabel').textContent=driveActive?'🔒 Protected':'Drive off';
+  if(driveActive){startSpeedTracking();}else{stopSpeedTracking();}
+  renderDriveLockedList();
+}
+
+function toggleMode(){
+  isFamilyMode=!isFamilyMode;
+  document.getElementById('modeTitle').textContent=isFamilyMode?'Family Mode':'Solo Mode';
+  document.getElementById('modeSub').textContent=isFamilyMode?'Managing your family\'s safety.':'Just you. Switch to protect your family.';
+  document.getElementById('modeBtn').textContent=isFamilyMode?'Solo Mode':'Family Mode';
+  document.getElementById('familySection').style.display=isFamilyMode?'block':'none';
+  document.getElementById('familyGaugesSection').style.display=isFamilyMode?'block':'none';
+  if(isFamilyMode){
+    renderChildProfiles();renderFamilyGauges();startFamilySpeeds();
+    if(db&&myFamilyCode)listenToFamilyAsParent(myFamilyCode);
+  } else {
+    stopFamilySpeeds();
+    if(familyUnsubscribe){familyUnsubscribe();familyUnsubscribe=null;}
+  }
+}
+
+// ── Family speed gauges ────────────────────────────────────────────────────
+const familySpeedPatterns={
+  emma: [22,28,35,40,45,48,44,39,33,28,25,27],
+  tyler:[45,52,58,62,65,60,55,50,47,44,48,53],
+  sofia:[0,0,0,12,18,15,10,0,0,0,0,0],
+};
+let familySpeedFrames={emma:0,tyler:0,sofia:0};
+let familySpeedInterval=null;
+
+function renderFamilyGauges(){
+  const el=document.getElementById('familyGaugesList');if(!el)return;
+  const active=children.filter(c=>c.active);
+  if(!active.length){
+    el.innerHTML='<div style="font-size:11px;color:#9ca3af;text-align:center;padding:14px 0;border-radius:14px;border:1.5px dashed #e5e7eb;">No children have Safr active.<br><span style="font-size:10px;">Enable in <strong style=\'color:#22c55e;cursor:pointer;\' onclick=\'switchTab(\"settings\")\'>Settings →</strong></span></div>';
+    return;
+  }
+  el.innerHTML=`<div style="display:grid;grid-template-columns:${active.length===1?'1fr':'1fr 1fr'};gap:8px;">${active.map(c=>{
+    const circumference=2*Math.PI*28;
+    return `
+    <div style="border-radius:18px;border:1.5px solid #f0f0f0;background:white;padding:12px 10px;box-shadow:0 2px 8px rgba(0,0,0,.06);text-align:center;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+        <span style="display:inline-flex;height:26px;width:26px;align-items:center;justify-content:center;border-radius:50%;background:${c.color};color:white;font-size:10px;font-weight:800;flex-shrink:0;">${c.initials}</span>
+        <div style="text-align:left;"><div style="font-size:11px;font-weight:800;">${c.name}</div><div style="font-size:9px;font-weight:600;" id="childStatus${c.id}" style="color:#22c55e;">📍 Parked</div></div>
+      </div>
+      <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;">
+        <svg width="72" height="72" viewBox="0 0 72 72" style="transform:rotate(-90deg);">
+          <circle cx="36" cy="36" r="28" stroke="#f3f4f6" stroke-width="7" fill="none"/>
+          <circle id="childArc${c.id}" cx="36" cy="36" r="28" stroke="${c.color}" stroke-width="7" stroke-linecap="round" fill="none" stroke-dasharray="0 ${circumference}" style="transition:stroke-dasharray .6s ease;filter:drop-shadow(0 0 4px ${c.color}80)"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div style="font-size:18px;font-weight:900;line-height:1;" id="childSpeed${c.id}">0</div>
+          <div style="font-size:7px;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;font-weight:700;">mph</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function updateFamilySpeed(childId,speed){
+  const numEl=document.getElementById('childSpeed'+childId);
+  const arcEl=document.getElementById('childArc'+childId);
+  const statusEl=document.getElementById('childStatus'+childId);
+  if(numEl)numEl.textContent=Math.round(speed);
+  if(arcEl){
+    const circumference=2*Math.PI*28;
+    const pct=Math.min(1,speed/80);
+    arcEl.style.strokeDasharray=`${pct*circumference} ${circumference}`;
+  }
+  if(statusEl)statusEl.textContent=speed>5?'🚗 Driving':'📍 Parked';
+}
+
+function startFamilySpeeds(){
+  stopFamilySpeeds();
+  const active=children.filter(c=>c.active);
+  if(!active.length)return;
+  familySpeedInterval=setInterval(()=>{
+    active.forEach(c=>{
+      const pattern=familySpeedPatterns[c.id]||[0];
+      const speed=pattern[familySpeedFrames[c.id]%pattern.length];
+      updateFamilySpeed(c.id,speed);
+      familySpeedFrames[c.id]++;
+    });
+  },1600);
+}
+function stopFamilySpeeds(){if(familySpeedInterval){clearInterval(familySpeedInterval);familySpeedInterval=null;}}
+
+function toggleLoc(btn){
+  const on=btn.style.background.includes('22c55e')||btn.style.background.includes('gradient');
+  btn.style.background=on?'#e5e7eb':'linear-gradient(135deg,#22c55e,#16a34a)';
+  const k=btn.querySelector('span');
+  k.style.marginLeft=on?'0':'auto';k.style.marginRight=on?'auto':'0';
+}
+
+function selectSchedule(el,type){
+  document.querySelectorAll('.pill-btn[onclick*="selectSchedule"]').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('customHoursRow').style.display=type==='custom'?'flex':'none';
+  document.getElementById('schoolHoursNote').style.display=type==='school'?'block':'none';
+}
+
+function switchTab(tab){
+  document.getElementById('driveTab').style.display=tab==='drive'?'block':'none';
+  document.getElementById('settingsTab').style.display=tab==='settings'?'block':'none';
+  const d=document.getElementById('tabDrive'),s=document.getElementById('tabSettings');
+  d.style.background=tab==='drive'?'linear-gradient(135deg,#22c55e,#16a34a)':'#f3f4f6';
+  d.style.color=tab==='drive'?'white':'#6b7280';
+  d.style.boxShadow=tab==='drive'?'0 2px 8px rgba(34,197,94,.3)':'none';
+  s.style.background=tab==='settings'?'linear-gradient(135deg,#22c55e,#16a34a)':'#f3f4f6';
+  s.style.color=tab==='settings'?'white':'#6b7280';
+  s.style.boxShadow=tab==='settings'?'0 2px 8px rgba(34,197,94,.3)':'none';
+}
+
+// ── Speed ──────────────────────────────────────────────────────────────────
+let gpsWatchId=null;
+let usingRealGPS=false;
+
+function updateSpeed(s){
+  const n=document.getElementById('speedNum'),a=document.getElementById('speedArc');
+  if(n)n.textContent=Math.round(s);
+  if(a){const c=2*Math.PI*52;a.style.strokeDasharray=`${Math.min(s/80,1)*c} 999`;}
+  // Auto-activate drive mode when speed crosses threshold
+  if(usingRealGPS&&driveActive){
+    const threshEl=document.querySelector('input[type=range][oninput*="speedThreshLabel"]');
+    const thresh=threshEl?parseInt(threshEl.value):15;
+    const arc=document.getElementById('speedArc');
+    if(arc)arc.setAttribute('stroke',s>thresh?'url(#arcGrad)':'#d1d5db');
+  }
+}
+
+function startSpeedTracking(){
+  if(navigator.geolocation){
+    setGPSBadge('requesting');
+    gpsWatchId=navigator.geolocation.watchPosition(
+      pos=>{
+        usingRealGPS=true;
+        stopSpeedSim();
+        const speedMps=pos.coords.speed;
+        const speedMph=speedMps!=null&&speedMps>=0 ? speedMps*2.237 : 0;
+        updateSpeed(speedMph);
+        setGPSBadge('active',speedMph);
+        writeChildSpeedToFirestore(speedMph); // send to parent if child
+      },
+      _err=>{
+        usingRealGPS=false;
+        setGPSBadge('sim');
+        startSpeedSim();
+      },
+      {enableHighAccuracy:true,maximumAge:1000,timeout:8000}
+    );
+  } else {
+    setGPSBadge('sim');
+    startSpeedSim();
+  }
+}
+
+function stopSpeedTracking(){
+  if(gpsWatchId!=null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;}
+  usingRealGPS=false;
+  stopSpeedSim();
+  const badge=document.getElementById('gpsBadge');
+  if(badge)badge.style.display='none';
+}
+
+function setGPSBadge(state,speed){
+  const badge=document.getElementById('gpsBadge');
+  const inner=document.getElementById('gpsBadgeInner');
+  const text=document.getElementById('gpsBadgeText');
+  if(!badge)return;
+  badge.style.display='flex';
+  if(state==='requesting'){
+    inner.style.background='#fefce8';inner.style.borderColor='#fde047';inner.style.color='#854d0e';
+    text.textContent='Getting GPS…';
+  } else if(state==='active'){
+    inner.style.background='#f0fdf4';inner.style.borderColor='#86efac';inner.style.color='#15803d';
+    text.textContent='📍 Live GPS';
+  } else {
+    inner.style.background='#f9fafb';inner.style.borderColor='#e5e7eb';inner.style.color='#9ca3af';
+    text.textContent='Simulated speed';
+  }
+}
+
+function startSpeedSim(){stopSpeedSim();speedFrame=0;const t=()=>{updateSpeed(speedPattern[speedFrame%speedPattern.length]);speedFrame++;};t();speedInterval=setInterval(t,1400);}
+function stopSpeedSim(){if(speedInterval){clearInterval(speedInterval);speedInterval=null;}updateSpeed(0);}
+
+// ── Firebase ───────────────────────────────────────────────────────────────
+// PASTE YOUR FIREBASE CONFIG HERE (from console.firebase.google.com)
+const FIREBASE_CONFIG = {
+  apiKey:            "PASTE_API_KEY_HERE",
+  authDomain:        "PASTE_PROJECT_ID.firebaseapp.com",
+  projectId:         "PASTE_PROJECT_ID",
+  storageBucket:     "PASTE_PROJECT_ID.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId:             "PASTE_APP_ID"
+};
+
+let db=null, familyUnsubscribe=null, myFamilyCode=null, childFamilyCode=null;
+
+function isFirebaseReady(){return !!db;}
+
+function initFirebase(){
+  const cfg=FIREBASE_CONFIG;
+  if(!cfg.apiKey||cfg.apiKey==='PASTE_API_KEY_HERE')return; // not configured yet
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    db=firebase.firestore();
+    console.log('✅ Firebase connected');
+    showToast('copyToast','🔥 Firebase connected — family sync enabled!');
+  }catch(e){console.warn('Firebase init failed:',e);}
+}
+
+function generateFamilyCode(email){
+  let h=5381;
+  for(let i=0;i<email.length;i++)h=((h<<5)+h)+email.charCodeAt(i)|0;
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code='',abs=Math.abs(h);
+  for(let i=0;i<6;i++){code+=chars[abs%chars.length];abs=Math.floor(abs/chars.length);}
+  return code;
+}
+
+async function ensureFamilyDoc(code,parentName){
+  if(!db)return;
+  try{
+    await db.collection('families').doc(code).set({parentName,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }catch(e){console.warn('Firestore write:',e);}
+}
+
+function listenToFamilyAsParent(code){
+  if(!db)return;
+  if(familyUnsubscribe)familyUnsubscribe();
+  familyUnsubscribe=db.collection('families').doc(code).onSnapshot(snap=>{
+    if(!snap.exists)return;
+    const fbKids=snap.data().children||{};
+    Object.entries(fbKids).forEach(([id,kid])=>{
+      let existing=children.find(c=>c.id===id);
+      if(!existing){
+        const colors=['#6366f1','#0ea5e9','#f43f5e','#f59e0b','#10b981'];
+        existing={id,name:kid.name,age:kid.age||'?',initials:(kid.name||'?').slice(0,2).toUpperCase(),color:colors[children.length%5],active:kid.active!==false};
+        children.push(existing);
+      }else{
+        existing.active=kid.active!==false;
+        existing.name=kid.name||existing.name;
+      }
+      if(typeof kid.speed==='number')updateFamilySpeed(id,kid.speed);
+    });
+    renderChildProfiles();
+    if(isFamilyMode){renderFamilyGauges();startFamilySpeeds();}
+  },e=>console.warn('Family listener error:',e));
+}
+
+function listenToFamilyAsChild(code,childId){
+  if(!db)return;
+  db.collection('families').doc(code).onSnapshot(snap=>{
+    if(!snap.exists)return;
+    const myData=snap.data()?.children?.[childId];
+    if(!myData)return;
+    const parentSaysActive=myData.active!==false;
+    const canSelf=myData.canSelfControl===true;
+    if(!canSelf){
+      // Parent has full control — force the state
+      driveActive=parentSaysActive;
+      const btn=document.getElementById('bigToggle'),knob=document.getElementById('bigKnob');
+      if(btn){btn.style.background=driveActive?'linear-gradient(135deg,#22c55e,#16a34a)':'#e5e7eb';btn.style.boxShadow=driveActive?'0 3px 10px rgba(34,197,94,.4)':'none';}
+      if(knob){knob.style.left=driveActive?'auto':'3px';knob.style.right=driveActive?'3px':'auto';}
+      document.getElementById('toggleLabel').textContent=driveActive?'Safr ACTIVE (Parent)':'Safr OFF (Parent)';
+      document.getElementById('toggleSub').textContent=driveActive?'Controlled by parent':'Your parent paused Safr';
+      const dot=document.getElementById('statusDot');
+      if(dot){dot.style.background=driveActive?'#22c55e':'#d1d5db';dot.style.boxShadow=driveActive?'0 0 8px rgba(34,197,94,.6)':'none';}
+      if(driveActive)startSpeedTracking();else stopSpeedTracking();
+      // Make toggle non-interactive for child without permission
+      const bigBtn=document.getElementById('bigToggle');
+      if(bigBtn){bigBtn.style.opacity=canSelf?'1':'0.6';bigBtn.title=canSelf?'':'Controlled by parent';}
+    }
+  },e=>console.warn('Child listener error:',e));
+}
+
+async function joinFamilyAsChild(code){
+  if(!db){showToast('copyToast','⚠️ Firebase not configured yet. Set up Firebase first.');return false;}
+  const code2=code.trim().toUpperCase();
+  if(code2.length!==6){showToast('copyToast','❌ Invalid code. Must be 6 characters.');return false;}
+  try{
+    const snap=await db.collection('families').doc(code2).get();
+    if(!snap.exists){showToast('copyToast','❌ Family not found. Check the code.');return false;}
+    const user=JSON.parse(localStorage.getItem('safrCurrentUser')||'{}');
+    const childId=user.email?user.email.split('@')[0].replace(/[^a-z0-9]/gi,'_'):'child_'+Date.now();
+    await db.collection('families').doc(code2).update({
+      [`children.${childId}`]:{
+        name:user.firstName||'Child',
+        email:user.email||'',
+        age:user.age||0,
+        active:true,
+        canSelfControl:false,
+        speed:0,
+        joinedAt:firebase.firestore.FieldValue.serverTimestamp()
+      }
+    });
+    childFamilyCode=code2;
+    localStorage.setItem('safrChildCode',code2);
+    localStorage.setItem('safrChildId',childId);
+    listenToFamilyAsChild(code2,childId);
+    showToast('copyToast',`✅ Joined family! Your parent can now monitor and control your Safr.`);
+    document.getElementById('joinFamilySection').style.display='none';
+    document.getElementById('childLinkedSection').style.display='block';
+    document.getElementById('childLinkedFamily').textContent=snap.data().parentName||'Your Parent';
+    return true;
+  }catch(e){console.warn('Join error:',e);showToast('copyToast','❌ Could not join family. Try again.');return false;}
+}
+
+async function toggleChildFirestore(code,childId,active){
+  if(!db)return;
+  try{await db.collection('families').doc(code).update({[`children.${childId}.active`]:active});}
+  catch(e){console.warn('Toggle error:',e);}
+}
+
+async function grantChildSelfControl(childId,canControl){
+  if(!db||!myFamilyCode)return;
+  try{await db.collection('families').doc(myFamilyCode).update({[`children.${childId}.canSelfControl`]:canControl});}
+  catch(e){console.warn('Grant error:',e);}
+}
+
+let speedWriteThrottle=null;
+function writeChildSpeedToFirestore(speed){
+  if(!db||!childFamilyCode)return;
+  if(speedWriteThrottle)return;
+  speedWriteThrottle=setTimeout(()=>{speedWriteThrottle=null;},3000);
+  const childId=localStorage.getItem('safrChildId');
+  if(!childId)return;
+  db.collection('families').doc(childFamilyCode).update({
+    [`children.${childId}.speed`]:Math.round(speed),
+    [`children.${childId}.lastSeen`]:firebase.firestore.FieldValue.serverTimestamp()
+  }).catch(()=>{});
+}
+
+// ── Accounts (localStorage) ────────────────────────────────────────────────
+function saveAccount(data){
+  const accounts=JSON.parse(localStorage.getItem('safrAccounts')||'[]');
+  const exists=accounts.find(a=>a.email===data.email);
+  if(!exists)accounts.push(data);
+  else Object.assign(exists,data);
+  localStorage.setItem('safrAccounts',JSON.stringify(accounts));
+  localStorage.setItem('safrCurrentUser',JSON.stringify(data));
+}
+function findAccount(email,password){
+  const accounts=JSON.parse(localStorage.getItem('safrAccounts')||'[]');
+  return accounts.find(a=>a.email.toLowerCase()===email.toLowerCase()&&a.password===password);
+}
+function doSignIn(){
+  const email=document.getElementById('signinEmail').value.trim();
+  const pw=document.getElementById('signinPassword').value;
+  const errEl=document.getElementById('signinError');
+  if(!email||!pw){errEl.style.display='block';errEl.textContent='Please enter your email and password.';return;}
+  const account=findAccount(email,pw);
+  if(!account){errEl.style.display='block';errEl.textContent='Incorrect email or password. Please try again.';return;}
+  errEl.style.display='none';
+  localStorage.setItem('safrCurrentUser',JSON.stringify(account));
+  document.getElementById('onboardModal').style.display='none';
+  enterApp();
+}
+function showForgotToast(){showToast('copyToast','📧 Password reset link sent to your email!');}
+
+// ── Onboarding ─────────────────────────────────────────────────────────────
+function showOnboarding(){
+  // If already logged in, go straight to app
+  const user=localStorage.getItem('safrCurrentUser');
+  if(user){
+    document.getElementById('appModal').style.display='flex';
+    renderDriveLockedList();renderSettingsApps();startSpeedSim();
+    return;
+  }
+  document.getElementById('onboardModal').style.display='flex';
+  goOb(1);
+}
+function goOb(n){
+  ['1','2','3','4','5','signin'].forEach(i=>{
+    const el=document.getElementById('ob'+i);
+    if(el)el.style.display='none';
+  });
+  if(n!=='signin'){
+    const el=document.getElementById('ob'+n);
+    if(el){el.style.display='flex';el.style.flexDirection='column';}
+  }
+}
+function selectPlan(el,plan){
+  document.querySelectorAll('#ob3 .plan-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');selectedPlan=plan;
+}
+function formatCard(inp){
+  let v=inp.value.replace(/\D/g,'').slice(0,16);
+  v=v.replace(/(.{4})/g,'$1 ').trim();
+  inp.value=v;
+  const disp=document.getElementById('cardDisplayNum');
+  if(disp)disp.textContent=v||'•••• •••• •••• ••••';
+}
+function formatExp(inp){
+  let v=inp.value.replace(/\D/g,'').slice(0,4);
+  if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);
+  inp.value=v;
+  const disp=document.getElementById('cardDisplayExp');
+  if(disp)disp.textContent=v||'MM/YY';
+}
+function validateAndContinue(){
+  const inputs=document.querySelectorAll('#ob2 input');
+  const firstName=inputs[0]?.value.trim();
+  const lastName=inputs[1]?.value.trim();
+  const email=document.querySelector('#ob2 input[type=email]')?.value.trim();
+  const password=document.querySelector('#ob2 input[type=password]')?.value;
+  const errEl=document.getElementById('ob2Error');
+  if(!firstName||!lastName){errEl.textContent='Please enter your first and last name.';errEl.style.display='block';return;}
+  if(!email||!email.includes('@')){errEl.textContent='Please enter a valid email address.';errEl.style.display='block';return;}
+  if(!password||password.length<6){errEl.textContent='Password must be at least 6 characters.';errEl.style.display='block';return;}
+  errEl.style.display='none';
+  goOb(3);
+}
+function saveAccountFromForm(){
+  const inputs=document.querySelectorAll('#ob2 input, #ob2 select');
+  const data={
+    firstName:document.querySelectorAll('#ob2 input')[0]?.value||'',
+    lastName:document.querySelectorAll('#ob2 input')[1]?.value||'',
+    email:document.querySelectorAll('#ob2 input[type=email]')[0]?.value||'',
+    password:document.querySelectorAll('#ob2 input[type=password]')[0]?.value||'',
+    plan:selectedPlan,
+    joined:new Date().toISOString(),
+  };
+  if(!data.email||!data.password){return false;}
+  saveAccount(data);
+  return true;
+}
+function enterApp(){
+  document.getElementById('onboardModal').style.display='none';
+  document.getElementById('appModal').style.display='flex';
+  renderDriveLockedList();renderSettingsApps();startSpeedTracking();
+  // Firebase family sync
+  initFirebase();
+  const user=JSON.parse(localStorage.getItem('safrCurrentUser')||'{}');
+  if(user.email){
+    myFamilyCode=generateFamilyCode(user.email);
+    localStorage.setItem('safrFamilyCode',myFamilyCode);
+    // Update displayed family code everywhere
+    document.querySelectorAll('.family-code-display').forEach(el=>el.textContent=myFamilyCode);
+    if(db){
+      ensureFamilyDoc(myFamilyCode,(user.firstName||'Parent')+' '+(user.lastName||''));
+      if(isFamilyMode)listenToFamilyAsParent(myFamilyCode);
+    }
+  }
+  // If this device previously joined as child
+  const savedChildCode=localStorage.getItem('safrChildCode');
+  const savedChildId=localStorage.getItem('safrChildId');
+  if(savedChildCode&&savedChildId){
+    childFamilyCode=savedChildCode;
+    listenToFamilyAsChild(savedChildCode,savedChildId);
+    document.getElementById('joinFamilySection').style.display='none';
+    document.getElementById('childLinkedSection').style.display='block';
+  }
+  renderFamilyCode();
+}
+
+function renderFamilyCode(){
+  const user=JSON.parse(localStorage.getItem('safrCurrentUser')||'{}');
+  const code=myFamilyCode||generateFamilyCode(user.email||'demo@safr.app');
+  document.querySelectorAll('.family-code-display').forEach(el=>el.textContent=code);
+}
+
+function copyFamilyCode(){
+  const code=myFamilyCode||'------';
+  navigator.clipboard.writeText(code).then(()=>showToast('copyToast','✅ Family code copied!')).catch(()=>showToast('copyToast','Code: '+code));
+}
+
+async function submitJoinCode(){
+  const inp=document.getElementById('joinCodeInput');
+  if(!inp)return;
+  const code=inp.value.trim().toUpperCase();
+  await joinFamilyAsChild(code);
+}
+
+// ── Subscription modal ────────────────────────────────────────────────────
+const planData={
+  solo:  {name:'Solo Mode',   price:'$9',  priceNum:9},
+  family:{name:'Family Mode', price:'$14', priceNum:14},
+};
+let pendingSubPlan='solo';
+
+function showSubModal(){
+  pendingSubPlan=selectedPlan;
+  const p=planData[selectedPlan];
+  document.getElementById('subCurrentLabel').textContent=`${p.name} — ${p.price}/mo`;
+  // Mark current plan selected
+  ['solo','family'].forEach(k=>{
+    document.getElementById('subPlan'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('selected',k===selectedPlan);
+  });
+  updateSubSummary();
+  document.getElementById('subAgreeCheck').checked=false;
+  updateSubBtn();
+  document.getElementById('subModal').style.display='flex';
+}
+
+function pickSubPlan(plan){
+  pendingSubPlan=plan;
+  ['solo','family'].forEach(k=>{
+    document.getElementById('subPlan'+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle('selected',k===plan);
+  });
+  document.getElementById('subAgreeCheck').checked=false;
+  updateSubSummary();
+  updateSubBtn();
+}
+
+function updateSubSummary(){
+  const p=planData[pendingSubPlan];
+  const now=new Date();now.setDate(now.getDate()+7);
+  const dateStr=now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  document.getElementById('subNewPlanName').textContent=p.name;
+  document.getElementById('subNewPrice').textContent=p.price;
+  document.getElementById('subStartDate').textContent=dateStr;
+  document.getElementById('subAgreePriceLabel').textContent=`${p.price}/month`;
+}
+
+function updateSubBtn(){
+  const checked=document.getElementById('subAgreeCheck').checked;
+  const btn=document.getElementById('subConfirmBtn');
+  const p=planData[pendingSubPlan];
+  btn.disabled=!checked;
+  btn.style.background=checked?'linear-gradient(135deg,#22c55e,#16a34a)':'#d1fae5';
+  btn.style.color=checked?'white':'#6b7280';
+  btn.style.cursor=checked?'pointer':'not-allowed';
+  btn.textContent=checked?`Confirm — ${p.price}/month`:'Check the box to confirm';
+}
+
+function confirmSubChange(){
+  const p=planData[pendingSubPlan];
+  selectedPlan=pendingSubPlan;
+  // Update settings card
+  document.getElementById('currentPlanLabel').textContent=p.name;
+  document.getElementById('currentPlanRenewal').textContent=`${p.price}/month · Renews in 7 days`;
+  // Enable family features if applicable
+  if(pendingSubPlan==='family'){
+    if(!isFamilyMode){toggleMode();}
+  }
+  document.getElementById('subModal').style.display='none';
+  showToast('copyToast',`✓ Switched to ${p.name} (${p.price}/mo)`);
+}
+
+// ── Cancel modal ──────────────────────────────────────────────────────────
+function showCancelModal(){
+  document.getElementById('cancelModal').style.display='flex';
+}
+function confirmCancel(){
+  document.getElementById('cancelModal').style.display='none';
+  document.getElementById('currentPlanLabel').textContent='Free (Cancelled)';
+  document.getElementById('currentPlanRenewal').textContent='Access ends May 25, 2026';
+  showToast('copyToast','Trial cancelled. Access continues until May 25.');
+}
+
+// ── App modal ─────────────────────────────────────────────────────────────
+function showApp(){showOnboarding();}
+function hideApp(){document.getElementById('appModal').style.display='none';stopSpeedTracking();stopCamera();}
+document.getElementById('appModal').addEventListener('click',function(e){if(e.target===this)hideApp();});
+document.getElementById('onboardModal').addEventListener('click',function(e){if(e.target===this)this.style.display='none';});
+
+// ── Share / copy ──────────────────────────────────────────────────────────
+function shareScore(){showToast('shareToast','🏆 Drive Score copied! Share with friends.');}
+function copyInviteLink(btn){
+  try{navigator.clipboard.writeText('https://safr.app/join/xK9m2pR');}catch(e){}
+  showToast('copyToast','✓ Invite link copied!');
+}
+function shareInvite(){copyInviteLink();}
+function showToast(id,msg){
+  const t=document.getElementById(id);
+  if(msg)t.textContent=msg;
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',3000);
+}
+
+// ── Camera ────────────────────────────────────────────────────────────────
+function showPassengerCamera(){
+  photosTaken=0;
+  document.getElementById('cameraModal').style.display='flex';
+  document.getElementById('cameraSuccess').style.display='none';
+  document.getElementById('cameraMain').style.display='flex';
+  document.getElementById('cameraMain').style.flexDirection='column';
+  document.getElementById('lastPhotoThumb').innerHTML='';
+  updateCamStep();startCamera();
+}
+function updateCamStep(){
+  const s=photoSteps[photosTaken];
+  document.getElementById('photoStepLabel').textContent=s.label;
+  document.getElementById('photoInstruction').textContent=s.instruction;
+  document.getElementById('photoHint').textContent=s.hint;
+  for(let i=0;i<3;i++){
+    const d=document.getElementById('dot'+i);
+    if(!d)continue;
+    d.style.background=i<photosTaken?'#22c55e':i===photosTaken?'white':'rgba(255,255,255,.2)';
+  }
+  // Show wider oval on "both faces" step
+  const guide=document.getElementById('faceGuide');
+  if(guide)guide.style.width=photosTaken===2?'220px':'140px';
+}
+async function startCamera(){
+  const video=document.getElementById('cameraPreview');
+  try{
+    if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode},audio:false});
+    video.srcObject=cameraStream;
+    document.getElementById('noCameraNote').style.display='none';
+    video.style.display='block';
+  }catch(e){
+    document.getElementById('noCameraNote').style.display='flex';
+    video.style.display='none';
+  }
+}
+function flipCam(){facingMode=facingMode==='user'?'environment':'user';startCamera();}
+function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}}
+function takePhoto(){
+  const btn=document.getElementById('shutterBtn');
+  const flash=document.getElementById('cameraFlash');
+  flash.style.opacity='1';btn.disabled=true;
+  const thumb=document.getElementById('lastPhotoThumb');
+  if(thumb)thumb.innerHTML=`<span style="font-size:20px;">${photoSteps[photosTaken].thumb}</span>`;
+  setTimeout(()=>flash.style.opacity='0',120);
+  setTimeout(()=>{
+    btn.disabled=false;photosTaken++;
+    if(photosTaken>=3){
+      stopCamera();
+      document.getElementById('cameraMain').style.display='none';
+      document.getElementById('cameraSuccess').style.display='flex';
+      document.getElementById('cameraSuccess').style.flexDirection='column';
+    }else{
+      updateCamStep();
+      if(photosTaken===1){facingMode='environment';startCamera();}
+      else if(photosTaken===2){facingMode='user';startCamera();}
+    }
+  },420);
+}
+function completeVerification(){
+  document.getElementById('cameraModal').style.display='none';stopCamera();
+  document.getElementById('passengerBanner').style.display='none';
+  document.getElementById('passengerVerified').style.display='flex';
+}
+function hideCameraModal(){document.getElementById('cameraModal').style.display='none';stopCamera();}
+document.getElementById('cameraModal').addEventListener('click',function(e){if(e.target===this)hideCameraModal();});
+</script>
+</body>
+</html>
